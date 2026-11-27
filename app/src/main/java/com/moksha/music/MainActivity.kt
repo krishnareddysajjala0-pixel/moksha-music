@@ -53,7 +53,10 @@ class MainActivity : ComponentActivity() {
                     state = state,
                     onSelectAlbum = viewModel::selectAlbum,
                     onPlayTrack = viewModel::playAlbumTrack,
+                    onPlayShuffled = viewModel::playShuffled,
                     onTogglePlayPause = viewModel::togglePlayPause,
+                    onToggleShuffle = viewModel::toggleShuffle,
+                    onCycleRepeatMode = viewModel::cycleRepeatMode,
                     onSkipNext = viewModel::skipNext,
                     onSkipPrevious = viewModel::skipPrevious,
                     onSeekTo = viewModel::seekTo,
@@ -64,6 +67,12 @@ class MainActivity : ComponentActivity() {
                         pendingLocalAlbumName = albumName
                         pickAudioFilesLauncher.launch(arrayOf("audio/*"))
                     },
+                    onSearchQueryChange = viewModel::updateSearchQuery,
+                    onToggleLike = viewModel::toggleLike,
+                    onCreatePlaylist = viewModel::createPlaylist,
+                    onAddTrackToPlaylist = viewModel::addTrackToPlaylist,
+                    onRemoveTrackFromPlaylist = viewModel::removeTrackFromPlaylist,
+                    onDeletePlaylist = viewModel::deletePlaylist,
                     onDismissStatus = viewModel::clearStatusMessage
                 )
             }

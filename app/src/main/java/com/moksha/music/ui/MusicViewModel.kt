@@ -13,7 +13,10 @@ import androidx.media3.session.SessionToken
 import com.moksha.music.MokshaMusicApp
 import com.moksha.music.data.Album
 import com.moksha.music.data.CatalogResult
+import com.moksha.music.data.SavedPlaylistDto
 import com.moksha.music.data.Track
+import com.moksha.music.data.UserLibraryData
+import com.moksha.music.data.toTrack
 import com.moksha.music.player.PlaybackService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,14 +31,20 @@ data class MusicUiState(
     val isLoading: Boolean = true,
     val albums: List<Album> = emptyList(),
     val selectedAlbum: Album? = null,
+    val searchQuery: String = "",
+    val likedTrackIds: Set<String> = emptySet(),
+    val playlists: List<SavedPlaylistDto> = emptyList(),
     val isDemoData: Boolean = false,
     val errorMessage: String? = null,
     val statusMessage: String? = null,
     val currentTrackId: String? = null,
+    val currentTrack: Track? = null,
     val currentTitle: String = "",
     val currentArtist: String = "",
     val currentCoverUrl: String = "",
     val isPlaying: Boolean = false,
+    val shuffleEnabled: Boolean = false,
+    val repeatMode: Int = Player.REPEAT_MODE_OFF,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val cacheSizeBytes: Long = 0L
@@ -51,10 +60,19 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     private var remoteAlbums: List<Album> = emptyList()
     private var customLocalAlbums: List<Album> = emptyList()
     private var scannedDeviceAlbums: List<Album> = emptyList()
+    private var userLibrary: UserLibraryData = UserLibraryData()
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _uiState.update { it.copy(isPlaying = isPlaying) }
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            _uiState.update { it.copy(shuffleEnabled = shuffleModeEnabled) }
+        }
+
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            _uiState.update { it.copy(repeatMode = repeatMode) }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -82,6 +100,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             customLocalAlbums = app.localAudioRepository.loadCustomLocalAlbums()
+            userLibrary = app.libraryRepository.loadLibrary()
 
             when (val result = app.catalogRepository.fetchCatalog()) {
                 is CatalogResult.Success -> {
@@ -93,6 +112,68 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
                     publishAlbums(isDemoData = true, errorMessage = result.message)
                 }
             }
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun toggleLike(track: Track) {
+        viewModelScope.launch {
+            val wasLiked = _uiState.value.likedTrackIds.contains(track.id)
+            userLibrary = app.libraryRepository.toggleLike(track)
+            publishAlbums(
+                isDemoData = _uiState.value.isDemoData,
+                errorMessage = _uiState.value.errorMessage,
+                statusMessage = if (wasLiked) "Removed from Liked Songs" else "Added to Liked Songs"
+            )
+        }
+    }
+
+    fun createPlaylist(name: String) {
+        viewModelScope.launch {
+            userLibrary = app.libraryRepository.createPlaylist(name)
+            val created = userLibrary.playlists.firstOrNull()
+            publishAlbums(
+                isDemoData = _uiState.value.isDemoData,
+                errorMessage = _uiState.value.errorMessage,
+                statusMessage = "Created playlist \"${created?.name ?: name}\""
+            )
+        }
+    }
+
+    fun addTrackToPlaylist(playlistId: String, track: Track) {
+        viewModelScope.launch {
+            userLibrary = app.libraryRepository.addTrackToPlaylist(playlistId, track)
+            val plName = userLibrary.playlists.find { it.id == playlistId }?.name ?: "Playlist"
+            publishAlbums(
+                isDemoData = _uiState.value.isDemoData,
+                errorMessage = _uiState.value.errorMessage,
+                statusMessage = "Added \"${track.title}\" to $plName"
+            )
+        }
+    }
+
+    fun removeTrackFromPlaylist(playlistId: String, trackId: String) {
+        viewModelScope.launch {
+            userLibrary = app.libraryRepository.removeTrackFromPlaylist(playlistId, trackId)
+            publishAlbums(
+                isDemoData = _uiState.value.isDemoData,
+                errorMessage = _uiState.value.errorMessage,
+                statusMessage = "Removed track from playlist"
+            )
+        }
+    }
+
+    fun deletePlaylist(playlistId: String) {
+        viewModelScope.launch {
+            userLibrary = app.libraryRepository.deletePlaylist(playlistId)
+            publishAlbums(
+                isDemoData = _uiState.value.isDemoData,
+                errorMessage = _uiState.value.errorMessage,
+                statusMessage = "Deleted playlist"
+            )
         }
     }
 
@@ -139,7 +220,33 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         selected: Album? = null,
         statusMessage: String? = null
     ) {
-        val combined = remoteAlbums + customLocalAlbums + scannedDeviceAlbums
+        val likedAlbum = if (userLibrary.likedTracks.isNotEmpty()) {
+            listOf(
+                Album(
+                    id = "liked-songs",
+                    title = "Liked Songs",
+                    artist = "Your Favorites",
+                    year = null,
+                    coverUrl = userLibrary.likedTracks.firstOrNull()?.coverUrl.orEmpty(),
+                    tracks = userLibrary.likedTracks.map { it.toTrack() }
+                )
+            )
+        } else {
+            emptyList()
+        }
+
+        val playlistAlbums = userLibrary.playlists.map { pl ->
+            Album(
+                id = pl.id,
+                title = pl.name,
+                artist = "Playlist",
+                year = null,
+                coverUrl = pl.tracks.firstOrNull()?.coverUrl.orEmpty(),
+                tracks = pl.tracks.map { it.toTrack() }
+            )
+        }
+
+        val combined = remoteAlbums + likedAlbum + playlistAlbums + customLocalAlbums + scannedDeviceAlbums
         val currentSelectedId = selected?.id ?: _uiState.value.selectedAlbum?.id
         val nextSelected = combined.find { it.id == currentSelectedId } ?: combined.firstOrNull()
         _uiState.update {
@@ -147,6 +254,8 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
                 isLoading = false,
                 albums = combined,
                 selectedAlbum = nextSelected,
+                likedTrackIds = userLibrary.likedTracks.map { t -> t.id }.toSet(),
+                playlists = userLibrary.playlists,
                 isDemoData = isDemoData,
                 errorMessage = errorMessage,
                 statusMessage = statusMessage ?: it.statusMessage,
@@ -168,12 +277,38 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         syncCurrentMediaItem(mediaItems.getOrNull(trackIndex))
     }
 
+    fun playShuffled(album: Album) {
+        if (album.tracks.isEmpty()) return
+        val player = controller ?: return
+        player.shuffleModeEnabled = true
+        val startIndex = (album.tracks.indices).random()
+        val mediaItems = album.tracks.map { it.toMediaItem() }
+        player.setMediaItems(mediaItems, startIndex, 0L)
+        player.prepare()
+        player.play()
+        syncCurrentMediaItem(mediaItems.getOrNull(startIndex))
+    }
+
     fun togglePlayPause() {
         val player = controller ?: return
         if (player.isPlaying) {
             player.pause()
         } else {
             player.play()
+        }
+    }
+
+    fun toggleShuffle() {
+        val player = controller ?: return
+        player.shuffleModeEnabled = !player.shuffleModeEnabled
+    }
+
+    fun cycleRepeatMode() {
+        val player = controller ?: return
+        player.repeatMode = when (player.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
         }
     }
 
@@ -210,6 +345,8 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update {
                 it.copy(
                     isPlaying = mediaController.isPlaying,
+                    shuffleEnabled = mediaController.shuffleModeEnabled,
+                    repeatMode = mediaController.repeatMode,
                     durationMs = mediaController.duration.coerceAtLeast(0L)
                 )
             }
@@ -237,9 +374,15 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     private fun syncCurrentMediaItem(item: MediaItem?) {
         if (item == null) return
         val metadata = item.mediaMetadata
+        val matchedTrack = _uiState.value.albums
+            .asSequence()
+            .flatMap { it.tracks.asSequence() }
+            .firstOrNull { it.id == item.mediaId }
+
         _uiState.update {
             it.copy(
                 currentTrackId = item.mediaId,
+                currentTrack = matchedTrack,
                 currentTitle = metadata.title?.toString().orEmpty(),
                 currentArtist = metadata.artist?.toString().orEmpty(),
                 currentCoverUrl = metadata.artworkUri?.toString().orEmpty()
