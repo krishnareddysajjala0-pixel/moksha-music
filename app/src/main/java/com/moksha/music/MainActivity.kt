@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
+        autoScanDeviceAudioIfPermitted()
 
         setContent {
             MokshaMusicTheme {
@@ -76,6 +77,21 @@ class MainActivity : ComponentActivity() {
                     onDismissStatus = viewModel::clearStatusMessage
                 )
             }
+        }
+    }
+
+    private fun autoScanDeviceAudioIfPermitted() {
+        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            permission
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            viewModel.scanDeviceAudio()
         }
     }
 

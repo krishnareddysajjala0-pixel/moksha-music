@@ -2,6 +2,8 @@ package com.moksha.music.data
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -44,77 +46,94 @@ class LibraryRepository(context: Context) {
     }
 
     private val libraryFile = File(context.filesDir, "user_library.json")
+    private val mutex = Mutex()
 
-    suspend fun loadLibrary(): UserLibraryData = withContext(Dispatchers.IO) {
-        if (!libraryFile.exists()) return@withContext UserLibraryData()
-        return@withContext try {
+    suspend fun loadLibrary(): UserLibraryData = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            readLibraryUnsafe()
+        }
+    }
+
+    private fun readLibraryUnsafe(): UserLibraryData {
+        if (!libraryFile.exists()) return UserLibraryData()
+        return try {
             json.decodeFromString<UserLibraryData>(libraryFile.readText())
         } catch (_: Exception) {
             UserLibraryData()
         }
     }
 
-    suspend fun toggleLike(track: Track): UserLibraryData = withContext(Dispatchers.IO) {
-        val current = loadLibrary()
-        val exists = current.likedTracks.any { it.id == track.id }
-        val updatedLiked = if (exists) {
-            current.likedTracks.filterNot { it.id == track.id }
-        } else {
-            listOf(track.toSavedDto()) + current.likedTracks
-        }
-        val updated = current.copy(likedTracks = updatedLiked)
-        save(updated)
-        updated
-    }
-
-    suspend fun createPlaylist(name: String): UserLibraryData = withContext(Dispatchers.IO) {
-        val cleanName = name.trim().ifBlank { "My Playlist" }
-        val current = loadLibrary()
-        val newPlaylist = SavedPlaylistDto(
-            id = "playlist-${UUID.randomUUID()}",
-            name = cleanName,
-            tracks = emptyList()
-        )
-        val updated = current.copy(playlists = listOf(newPlaylist) + current.playlists)
-        save(updated)
-        updated
-    }
-
-    suspend fun addTrackToPlaylist(playlistId: String, track: Track): UserLibraryData = withContext(Dispatchers.IO) {
-        val current = loadLibrary()
-        val updatedPlaylists = current.playlists.map { pl ->
-            if (pl.id == playlistId && pl.tracks.none { it.id == track.id }) {
-                pl.copy(tracks = pl.tracks + track.toSavedDto())
+    suspend fun toggleLike(track: Track): UserLibraryData = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val current = readLibraryUnsafe()
+            val exists = current.likedTracks.any { it.id == track.id }
+            val updatedLiked = if (exists) {
+                current.likedTracks.filterNot { it.id == track.id }
             } else {
-                pl
+                listOf(track.toSavedDto()) + current.likedTracks
             }
+            val updated = current.copy(likedTracks = updatedLiked)
+            save(updated)
+            updated
         }
-        val updated = current.copy(playlists = updatedPlaylists)
-        save(updated)
-        updated
     }
 
-    suspend fun removeTrackFromPlaylist(playlistId: String, trackId: String): UserLibraryData = withContext(Dispatchers.IO) {
-        val current = loadLibrary()
-        val updatedPlaylists = current.playlists.map { pl ->
-            if (pl.id == playlistId) {
-                pl.copy(tracks = pl.tracks.filterNot { it.id == trackId })
-            } else {
-                pl
-            }
+    suspend fun createPlaylist(name: String): UserLibraryData = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val cleanName = name.trim().ifBlank { "My Playlist" }
+            val current = readLibraryUnsafe()
+            val newPlaylist = SavedPlaylistDto(
+                id = "playlist-${UUID.randomUUID()}",
+                name = cleanName,
+                tracks = emptyList()
+            )
+            val updated = current.copy(playlists = listOf(newPlaylist) + current.playlists)
+            save(updated)
+            updated
         }
-        val updated = current.copy(playlists = updatedPlaylists)
-        save(updated)
-        updated
     }
 
-    suspend fun deletePlaylist(playlistId: String): UserLibraryData = withContext(Dispatchers.IO) {
-        val current = loadLibrary()
-        val updated = current.copy(
-            playlists = current.playlists.filterNot { it.id == playlistId }
-        )
-        save(updated)
-        updated
+    suspend fun addTrackToPlaylist(playlistId: String, track: Track): UserLibraryData = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val current = readLibraryUnsafe()
+            val updatedPlaylists = current.playlists.map { pl ->
+                if (pl.id == playlistId && pl.tracks.none { it.id == track.id }) {
+                    pl.copy(tracks = pl.tracks + track.toSavedDto())
+                } else {
+                    pl
+                }
+            }
+            val updated = current.copy(playlists = updatedPlaylists)
+            save(updated)
+            updated
+        }
+    }
+
+    suspend fun removeTrackFromPlaylist(playlistId: String, trackId: String): UserLibraryData = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val current = readLibraryUnsafe()
+            val updatedPlaylists = current.playlists.map { pl ->
+                if (pl.id == playlistId) {
+                    pl.copy(tracks = pl.tracks.filterNot { it.id == trackId })
+                } else {
+                    pl
+                }
+            }
+            val updated = current.copy(playlists = updatedPlaylists)
+            save(updated)
+            updated
+        }
+    }
+
+    suspend fun deletePlaylist(playlistId: String): UserLibraryData = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val current = readLibraryUnsafe()
+            val updated = current.copy(
+                playlists = current.playlists.filterNot { it.id == playlistId }
+            )
+            save(updated)
+            updated
+        }
     }
 
     private fun save(data: UserLibraryData) {

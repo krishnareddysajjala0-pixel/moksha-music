@@ -101,6 +101,13 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             customLocalAlbums = app.localAudioRepository.loadCustomLocalAlbums()
             userLibrary = app.libraryRepository.loadLibrary()
+            if (customLocalAlbums.isNotEmpty() ||
+                userLibrary.likedTracks.isNotEmpty() ||
+                userLibrary.playlists.isNotEmpty() ||
+                scannedDeviceAlbums.isNotEmpty()
+            ) {
+                publishAlbums(isDemoData = false, errorMessage = null)
+            }
 
             when (val result = app.catalogRepository.fetchCatalog()) {
                 is CatalogResult.Success -> {
