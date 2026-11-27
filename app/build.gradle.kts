@@ -20,7 +20,7 @@ android {
         buildConfigField(
             "String",
             "R2_BASE_URL",
-            "\"https://pub-your-bucket-id.r2.dev\""
+            "\"https://pub-1aa454e6993b4b5e9542781784d08b27.r2.dev\""
         )
     }
 
