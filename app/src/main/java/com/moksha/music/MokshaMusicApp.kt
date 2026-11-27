@@ -1,0 +1,30 @@
+package com.moksha.music
+
+import android.app.Application
+import com.moksha.music.data.R2CatalogRepository
+import com.moksha.music.player.AudioCacheManager
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+
+class MokshaMusicApp : Application() {
+
+    lateinit var httpClient: OkHttpClient
+        private set
+
+    lateinit var audioCacheManager: AudioCacheManager
+        private set
+
+    lateinit var catalogRepository: R2CatalogRepository
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        httpClient = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+
+        audioCacheManager = AudioCacheManager(this, httpClient)
+        catalogRepository = R2CatalogRepository(httpClient)
+    }
+}

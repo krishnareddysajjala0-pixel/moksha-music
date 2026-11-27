@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.MokshaMusic" parent="android:Theme.Material.NoActionBar" />
+</resources>

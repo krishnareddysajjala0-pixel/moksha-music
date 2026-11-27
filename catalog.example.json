@@ -1,0 +1,25 @@
+{
+  "albums": [
+    {
+      "id": "album-01",
+      "title": "Sample Album",
+      "artist": "Moksha",
+      "year": 2026,
+      "coverUrl": "albums/album-01/cover.jpg",
+      "tracks": [
+        {
+          "id": "track-01",
+          "title": "First Light",
+          "durationMs": 214000,
+          "audioUrl": "albums/album-01/01-first-light.m4a"
+        },
+        {
+          "id": "track-02",
+          "title": "Evening Breeze",
+          "durationMs": 198000,
+          "audioUrl": "albums/album-01/02-evening-breeze.m4a"
+        }
+      ]
+    }
+  ]
+}
