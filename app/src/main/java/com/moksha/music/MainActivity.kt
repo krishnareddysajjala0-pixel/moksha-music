@@ -19,10 +19,27 @@ import com.moksha.music.ui.theme.MokshaMusicTheme
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MusicViewModel by viewModels()
+    private var pendingLocalAlbumName: String = "My Local Album"
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* Notification permission is optional; playback still works. */ }
+    ) { /* Optional for playback */ }
+
+    private val audioPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.scanDeviceAudio()
+        }
+    }
+
+    private val pickAudioFilesLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            viewModel.addLocalAlbumFromUris(pendingLocalAlbumName, uris)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,9 +58,32 @@ class MainActivity : ComponentActivity() {
                     onSkipPrevious = viewModel::skipPrevious,
                     onSeekTo = viewModel::seekTo,
                     onRefresh = viewModel::loadCatalog,
-                    onClearCache = viewModel::clearAudioCache
+                    onClearCache = viewModel::clearAudioCache,
+                    onScanDeviceAudio = ::handleScanDeviceAudio,
+                    onPickLocalAudioFiles = { albumName ->
+                        pendingLocalAlbumName = albumName
+                        pickAudioFilesLauncher.launch(arrayOf("audio/*"))
+                    },
+                    onDismissStatus = viewModel::clearStatusMessage
                 )
             }
+        }
+    }
+
+    private fun handleScanDeviceAudio() {
+        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            permission
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            viewModel.scanDeviceAudio()
+        } else {
+            audioPermissionLauncher.launch(permission)
         }
     }
 

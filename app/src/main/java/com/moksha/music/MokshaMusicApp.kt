@@ -1,6 +1,7 @@
 package com.moksha.music
 
 import android.app.Application
+import com.moksha.music.data.LocalAudioRepository
 import com.moksha.music.data.R2CatalogRepository
 import com.moksha.music.player.AudioCacheManager
 import okhttp3.OkHttpClient
@@ -17,6 +18,9 @@ class MokshaMusicApp : Application() {
     lateinit var catalogRepository: R2CatalogRepository
         private set
 
+    lateinit var localAudioRepository: LocalAudioRepository
+        private set
+
     override fun onCreate() {
         super.onCreate()
         httpClient = OkHttpClient.Builder()
@@ -26,5 +30,6 @@ class MokshaMusicApp : Application() {
 
         audioCacheManager = AudioCacheManager(this, httpClient)
         catalogRepository = R2CatalogRepository(httpClient)
+        localAudioRepository = LocalAudioRepository(this)
     }
 }

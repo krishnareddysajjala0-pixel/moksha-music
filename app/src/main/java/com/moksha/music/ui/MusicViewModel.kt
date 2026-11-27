@@ -30,6 +30,7 @@ data class MusicUiState(
     val selectedAlbum: Album? = null,
     val isDemoData: Boolean = false,
     val errorMessage: String? = null,
+    val statusMessage: String? = null,
     val currentTrackId: String? = null,
     val currentTitle: String = "",
     val currentArtist: String = "",
@@ -47,6 +48,9 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<MusicUiState> = _uiState.asStateFlow()
 
     private var controller: MediaController? = null
+    private var remoteAlbums: List<Album> = emptyList()
+    private var customLocalAlbums: List<Album> = emptyList()
+    private var scannedDeviceAlbums: List<Album> = emptyList()
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -77,31 +81,77 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     fun loadCatalog() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            customLocalAlbums = app.localAudioRepository.loadCustomLocalAlbums()
+
             when (val result = app.catalogRepository.fetchCatalog()) {
                 is CatalogResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            albums = result.albums,
-                            selectedAlbum = result.albums.firstOrNull(),
-                            isDemoData = result.isDemoData,
-                            cacheSizeBytes = app.audioCacheManager.getCacheSizeBytes()
-                        )
-                    }
+                    remoteAlbums = result.albums
+                    publishAlbums(isDemoData = result.isDemoData, errorMessage = null)
                 }
                 is CatalogResult.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            albums = result.fallbackAlbums,
-                            selectedAlbum = result.fallbackAlbums.firstOrNull(),
-                            isDemoData = true,
-                            errorMessage = result.message,
-                            cacheSizeBytes = app.audioCacheManager.getCacheSizeBytes()
-                        )
-                    }
+                    remoteAlbums = result.fallbackAlbums
+                    publishAlbums(isDemoData = true, errorMessage = result.message)
                 }
             }
+        }
+    }
+
+    fun scanDeviceAudio() {
+        viewModelScope.launch {
+            val scanned = app.localAudioRepository.scanDeviceAlbums()
+            scannedDeviceAlbums = scanned
+            val msg = if (scanned.isEmpty()) {
+                "No audio files found in device MediaStore."
+            } else {
+                "Loaded ${scanned.size} local album(s) from device storage."
+            }
+            publishAlbums(
+                isDemoData = _uiState.value.isDemoData,
+                errorMessage = _uiState.value.errorMessage,
+                statusMessage = msg
+            )
+        }
+    }
+
+    fun addLocalAlbumFromUris(albumName: String, uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            val created = app.localAudioRepository.addCustomLocalAlbum(albumName, uris)
+            customLocalAlbums = app.localAudioRepository.loadCustomLocalAlbums()
+            if (created != null) {
+                publishAlbums(
+                    isDemoData = _uiState.value.isDemoData,
+                    errorMessage = _uiState.value.errorMessage,
+                    selected = created,
+                    statusMessage = "Added local album \"${created.title}\" (${created.tracks.size} tracks)."
+                )
+            }
+        }
+    }
+
+    fun clearStatusMessage() {
+        _uiState.update { it.copy(statusMessage = null) }
+    }
+
+    private fun publishAlbums(
+        isDemoData: Boolean,
+        errorMessage: String?,
+        selected: Album? = null,
+        statusMessage: String? = null
+    ) {
+        val combined = remoteAlbums + customLocalAlbums + scannedDeviceAlbums
+        val currentSelectedId = selected?.id ?: _uiState.value.selectedAlbum?.id
+        val nextSelected = combined.find { it.id == currentSelectedId } ?: combined.firstOrNull()
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                albums = combined,
+                selectedAlbum = nextSelected,
+                isDemoData = isDemoData,
+                errorMessage = errorMessage,
+                statusMessage = statusMessage ?: it.statusMessage,
+                cacheSizeBytes = app.audioCacheManager.getCacheSizeBytes()
+            )
         }
     }
 

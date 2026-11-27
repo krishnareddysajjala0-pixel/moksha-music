@@ -31,7 +31,8 @@ data class Album(
     val artist: String,
     val year: Int?,
     val coverUrl: String,
-    val tracks: List<Track>
+    val tracks: List<Track>,
+    val isLocal: Boolean = false
 )
 
 data class Track(
