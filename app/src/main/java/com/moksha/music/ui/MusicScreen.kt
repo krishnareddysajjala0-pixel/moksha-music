@@ -780,7 +780,7 @@ private fun TrackRow(
             Icon(
                 imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 contentDescription = if (isLiked) "Unlike" else "Like",
-                tint = if (isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (isLiked) Color(0xFF22C55E) else Color(0xFFEF4444),
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -887,15 +887,21 @@ private fun NowPlayingBar(
                     Icon(
                         imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = "Like",
-                        tint = if (isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (isLiked) Color(0xFF22C55E) else Color(0xFFEF4444),
                         modifier = Modifier.size(20.dp)
                     )
                 }
-                IconButton(onClick = onTogglePlayPause) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause" else "Play"
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = if (isPlaying) Color(0xFF22C55E) else Color(0xFFEF4444)
+                ) {
+                    IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(38.dp)) {
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = if (isPlaying) "Pause" else "Play",
+                            tint = Color.White
+                        )
+                    }
                 }
             }
 
@@ -904,13 +910,18 @@ private fun NowPlayingBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                IconButton(onClick = onToggleShuffle) {
-                    Icon(
-                        imageVector = Icons.Rounded.Shuffle,
-                        contentDescription = "Shuffle",
-                        tint = if (shuffleEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = if (shuffleEnabled) Color(0xFF22C55E).copy(alpha = 0.2f) else Color(0xFFEF4444).copy(alpha = 0.16f)
+                ) {
+                    IconButton(onClick = onToggleShuffle, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            imageVector = Icons.Rounded.Shuffle,
+                            contentDescription = "Shuffle",
+                            tint = if (shuffleEnabled) Color(0xFF22C55E) else Color(0xFFEF4444),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
                 IconButton(onClick = onSkipPrevious) {
                     Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous")
@@ -928,21 +939,26 @@ private fun NowPlayingBar(
                 IconButton(onClick = onSkipNext) {
                     Icon(Icons.Rounded.SkipNext, contentDescription = "Next")
                 }
-                IconButton(onClick = onCycleRepeatMode) {
-                    Icon(
-                        imageVector = if (repeatMode == Player.REPEAT_MODE_ONE) {
-                            Icons.Rounded.RepeatOne
-                        } else {
-                            Icons.Rounded.Repeat
-                        },
-                        contentDescription = "Repeat",
-                        tint = if (repeatMode != Player.REPEAT_MODE_OFF) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.size(20.dp)
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = if (repeatMode != Player.REPEAT_MODE_OFF) Color(0xFF22C55E).copy(alpha = 0.2f) else Color(0xFFEF4444).copy(alpha = 0.16f)
+                ) {
+                    IconButton(onClick = onCycleRepeatMode, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            imageVector = if (repeatMode == Player.REPEAT_MODE_ONE) {
+                                Icons.Rounded.RepeatOne
+                            } else {
+                                Icons.Rounded.Repeat
+                            },
+                            contentDescription = "Repeat",
+                            tint = if (repeatMode != Player.REPEAT_MODE_OFF) {
+                                Color(0xFF22C55E)
+                            } else {
+                                Color(0xFFEF4444)
+                            },
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -1038,7 +1054,7 @@ private fun ExpandedNowPlayingDialog(
                             Icon(
                                 imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                                 contentDescription = "Like",
-                                tint = if (isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = if (isLiked) Color(0xFF22C55E) else Color(0xFFEF4444)
                             )
                         }
                     }
@@ -1076,12 +1092,17 @@ private fun ExpandedNowPlayingDialog(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = onToggleShuffle) {
-                            Icon(
-                                imageVector = Icons.Rounded.Shuffle,
-                                contentDescription = "Shuffle",
-                                tint = if (state.shuffleEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        Surface(
+                            shape = CircleShape,
+                            color = if (state.shuffleEnabled) Color(0xFF22C55E).copy(alpha = 0.2f) else Color(0xFFEF4444).copy(alpha = 0.16f)
+                        ) {
+                            IconButton(onClick = onToggleShuffle) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Shuffle,
+                                    contentDescription = "Shuffle",
+                                    tint = if (state.shuffleEnabled) Color(0xFF22C55E) else Color(0xFFEF4444)
+                                )
+                            }
                         }
                         IconButton(onClick = onSkipPrevious) {
                             Icon(
@@ -1093,6 +1114,10 @@ private fun ExpandedNowPlayingDialog(
                         Button(
                             onClick = onTogglePlayPause,
                             shape = CircleShape,
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = if (state.isPlaying) Color(0xFF22C55E) else Color(0xFFEF4444),
+                                contentColor = Color.White
+                            ),
                             modifier = Modifier.size(68.dp),
                             contentPadding = PaddingValues(0.dp)
                         ) {
@@ -1109,20 +1134,25 @@ private fun ExpandedNowPlayingDialog(
                                 modifier = Modifier.size(36.dp)
                             )
                         }
-                        IconButton(onClick = onCycleRepeatMode) {
-                            Icon(
-                                imageVector = if (state.repeatMode == Player.REPEAT_MODE_ONE) {
-                                    Icons.Rounded.RepeatOne
-                                } else {
-                                    Icons.Rounded.Repeat
-                                },
-                                contentDescription = "Repeat",
-                                tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
+                        Surface(
+                            shape = CircleShape,
+                            color = if (state.repeatMode != Player.REPEAT_MODE_OFF) Color(0xFF22C55E).copy(alpha = 0.2f) else Color(0xFFEF4444).copy(alpha = 0.16f)
+                        ) {
+                            IconButton(onClick = onCycleRepeatMode) {
+                                Icon(
+                                    imageVector = if (state.repeatMode == Player.REPEAT_MODE_ONE) {
+                                        Icons.Rounded.RepeatOne
+                                    } else {
+                                        Icons.Rounded.Repeat
+                                    },
+                                    contentDescription = "Repeat",
+                                    tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) {
+                                        Color(0xFF22C55E)
+                                    } else {
+                                        Color(0xFFEF4444)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
