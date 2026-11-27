@@ -1,0 +1,535 @@
+﻿{
+    "albums":  [
+                   {
+                       "id":  "prabodha",
+                       "title":  "Prabodha",
+                       "artist":  "Moksha Music",
+                       "year":  2026,
+                       "coverUrl":  "Prabodha/cover.jpg",
+                       "tracks":  [
+                                      {
+                                          "id":  "prabodha-001",
+                                          "title":  "18_Brindavanamuna - Video song - 18 [High quality]",
+                                          "durationMs":  507000,
+                                          "audioUrl":  "Prabodha/18_Brindavanamuna%20-%20Video%20song%20-%2018%20%5BHigh%20quality%5D.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-002",
+                                          "title":  "Aadharana kartha... ananda guruda...",
+                                          "durationMs":  336000,
+                                          "audioUrl":  "Prabodha/Aadharana%20kartha...%20ananda%20guruda....mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-003",
+                                          "title":  "adugesthe adarali adikara (2)",
+                                          "durationMs":  277000,
+                                          "audioUrl":  "Prabodha/adugesthe%20adarali%20adikara%20(2).mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-004",
+                                          "title":  "agamudavo agocharudavo",
+                                          "durationMs":  434000,
+                                          "audioUrl":  "Prabodha/agamudavo%20agocharudavo.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-005",
+                                          "title":  "Aha Brahmandamu",
+                                          "durationMs":  391000,
+                                          "audioUrl":  "Prabodha/Aha%20Brahmandamu.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-006",
+                                          "title":  "Ajuniga prabhavinchi vunna Lankeswara",
+                                          "durationMs":  374000,
+                                          "audioUrl":  "Prabodha/Ajuniga%20prabhavinchi%20vunna%20Lankeswara.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-007",
+                                          "title":  "alla tho vyaparam",
+                                          "durationMs":  514000,
+                                          "audioUrl":  "Prabodha/alla%20tho%20vyaparam.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-008",
+                                          "title":  "allaye srutikartha",
+                                          "durationMs":  461000,
+                                          "audioUrl":  "Prabodha/allaye%20srutikartha.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-009",
+                                          "title":  "Antuleni vade Allah-80",
+                                          "durationMs":  510000,
+                                          "audioUrl":  "Prabodha/Antuleni%20vade%20Allah-80.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-010",
+                                          "title":  "Aradhiste aradhinchali [High quality]~1",
+                                          "durationMs":  443000,
+                                          "audioUrl":  "Prabodha/Aradhiste%20aradhinchali%20%5BHigh%20quality%5D~1.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-011",
+                                          "title":  "Ashtami Rojuna",
+                                          "durationMs":  417000,
+                                          "audioUrl":  "Prabodha/Ashtami%20Rojuna.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-012",
+                                          "title":  "Bala subramanyam ee thraithabodhallo",
+                                          "durationMs":  387000,
+                                          "audioUrl":  "Prabodha/Bala%20subramanyam%20ee%20thraithabodhallo.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-013",
+                                          "title":  "Balasubramanyam-dheepam pattina dhirudavo",
+                                          "durationMs":  447000,
+                                          "audioUrl":  "Prabodha/Balasubramanyam-dheepam%20pattina%20dhirudavo.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-014",
+                                          "title":  "brahma vishnu shivula kaina",
+                                          "durationMs":  332000,
+                                          "audioUrl":  "Prabodha/brahma%20vishnu%20shivula%20kaina.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-015",
+                                          "title":  "Bramha,Kala,karma..",
+                                          "durationMs":  370000,
+                                          "audioUrl":  "Prabodha/Bramha%2CKala%2Ckarma...mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-016",
+                                          "title":  "Carona idi Devuni Sena [High quality]",
+                                          "durationMs":  397000,
+                                          "audioUrl":  "Prabodha/Carona%20idi%20Devuni%20Sena%20%5BHigh%20quality%5D.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-017",
+                                          "title":  "CHAL SWAMI CHALU",
+                                          "durationMs":  392000,
+                                          "audioUrl":  "Prabodha/CHAL%20SWAMI%20CHALU.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-018",
+                                          "title":  "Cheppaledantanaka poyyeru  102",
+                                          "durationMs":  597000,
+                                          "audioUrl":  "Prabodha/Cheppaledantanaka%20poyyeru%20%20102.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-019",
+                                          "title":  "Chudanivadu Chudalani",
+                                          "durationMs":  606000,
+                                          "audioUrl":  "Prabodha/Chudanivadu%20Chudalani.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-020",
+                                          "title":  "chukkallo chandrudu neevena krishna",
+                                          "durationMs":  285000,
+                                          "audioUrl":  "Prabodha/chukkallo%20chandrudu%20neevena%20krishna.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-021",
+                                          "title":  "Desha bashalandhu telugulessa - Copy",
+                                          "durationMs":  428000,
+                                          "audioUrl":  "Prabodha/Desha%20bashalandhu%20telugulessa%20-%20Copy.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-022",
+                                          "title":  "Devudu Devudu Vachadu Balasubramyam [High quality]",
+                                          "durationMs":  369000,
+                                          "audioUrl":  "Prabodha/Devudu%20Devudu%20Vachadu%20Balasubramyam%20%5BHigh%20quality%5D.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-023",
+                                          "title":  "Devudu Nijamuga Ledu",
+                                          "durationMs":  318000,
+                                          "audioUrl":  "Prabodha/Devudu%20Nijamuga%20Ledu.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-024",
+                                          "title":  "devuni chihnam dharinchandi [High quality]",
+                                          "durationMs":  357000,
+                                          "audioUrl":  "Prabodha/devuni%20chihnam%20dharinchandi%20%5BHigh%20quality%5D.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-025",
+                                          "title":  "Devunni Maruvaku",
+                                          "durationMs":  540000,
+                                          "audioUrl":  "Prabodha/Devunni%20Maruvaku.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-026",
+                                          "title":  "divinunna devunivo [High quality]",
+                                          "durationMs":  468000,
+                                          "audioUrl":  "Prabodha/divinunna%20devunivo%20%5BHigh%20quality%5D.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-027",
+                                          "title":  "Enduku Enduku Srushtani [High quality]",
+                                          "durationMs":  445000,
+                                          "audioUrl":  "Prabodha/Enduku%20Enduku%20Srushtani%20%5BHigh%20quality%5D.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-028",
+                                          "title":  "Enduku Enduku",
+                                          "durationMs":  445000,
+                                          "audioUrl":  "Prabodha/Enduku%20Enduku.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-029",
+                                          "title":  "eruka",
+                                          "durationMs":  490000,
+                                          "audioUrl":  "Prabodha/eruka.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-030",
+                                          "title":  "eswar ante adipathi",
+                                          "durationMs":  585000,
+                                          "audioUrl":  "Prabodha/eswar%20ante%20adipathi.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-031",
+                                          "title":  "femal nee thraitha bodhallo",
+                                          "durationMs":  356000,
+                                          "audioUrl":  "Prabodha/femal%20nee%20thraitha%20bodhallo.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-032",
+                                          "title":  "ghnamaina ratri",
+                                          "durationMs":  650000,
+                                          "audioUrl":  "Prabodha/ghnamaina%20ratri.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-033",
+                                          "title":  "gname na jeevitham",
+                                          "durationMs":  310000,
+                                          "audioUrl":  "Prabodha/gname%20na%20jeevitham.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-034",
+                                          "title":  "Gnanam Vikasinchada .. [High quality]",
+                                          "durationMs":  314000,
+                                          "audioUrl":  "Prabodha/Gnanam%20Vikasinchada%20..%20%5BHigh%20quality%5D.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-035",
+                                          "title":  "Gnanamante Ne Telipedera",
+                                          "durationMs":  657000,
+                                          "audioUrl":  "Prabodha/Gnanamante%20Ne%20Telipedera.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-036",
+                                          "title":  "GRANDHALAM MEMU GRANDHALAM",
+                                          "durationMs":  467000,
+                                          "audioUrl":  "Prabodha/GRANDHALAM%20MEMU%20GRANDHALAM.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-037",
+                                          "title":  "gunamula chera vidite [High quality]",
+                                          "durationMs":  288000,
+                                          "audioUrl":  "Prabodha/gunamula%20chera%20vidite%20%5BHigh%20quality%5D.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-038",
+                                          "title":  "guru prabodha daya",
+                                          "durationMs":  264000,
+                                          "audioUrl":  "Prabodha/guru%20prabodha%20daya.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-039",
+                                          "title":  "Guru Runam  Lyrical Song - 98",
+                                          "durationMs":  384000,
+                                          "audioUrl":  "Prabodha/Guru%20Runam%20%20Lyrical%20Song%20-%2098.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-040",
+                                          "title":  "indhu deshama 00_00_09-",
+                                          "durationMs":  362000,
+                                          "audioUrl":  "Prabodha/indhu%20deshama%2000_00_09-.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-041",
+                                          "title":  "Indu gnananunu Andajeyara Govinda [High quality]",
+                                          "durationMs":  450000,
+                                          "audioUrl":  "Prabodha/Indu%20gnananunu%20Andajeyara%20Govinda%20%5BHigh%20quality%5D.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-042",
+                                          "title":  "Jeevaatme Oka Kanamga",
+                                          "durationMs":  470000,
+                                          "audioUrl":  "Prabodha/Jeevaatme%20Oka%20Kanamga.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-043",
+                                          "title":  "KALAME DEVUDU [High qualit",
+                                          "durationMs":  384000,
+                                          "audioUrl":  "Prabodha/KALAME%20DEVUDU%20%5BHigh%20qualit.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-044",
+                                          "title":  "Kalame Devudu Devude Kalamu",
+                                          "durationMs":  384000,
+                                          "audioUrl":  "Prabodha/Kalame%20Devudu%20Devude%20Kalamu.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-045",
+                                          "title":  "Kannayye PuttaduSong-105",
+                                          "durationMs":  458000,
+                                          "audioUrl":  "Prabodha/Kannayye%20PuttaduSong-105.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-046",
+                                          "title":  "Karme Lekunte",
+                                          "durationMs":  636000,
+                                          "audioUrl":  "Prabodha/Karme%20Lekunte.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-047",
+                                          "title":  "karuna joopara swamy",
+                                          "durationMs":  541000,
+                                          "audioUrl":  "Prabodha/karuna%20joopara%20swamy.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-048",
+                                          "title":  "krishna geetha techera gnamrutham",
+                                          "durationMs":  319000,
+                                          "audioUrl":  "Prabodha/krishna%20geetha%20techera%20gnamrutham.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-049",
+                                          "title":  "KRISHTU NADICHINA BATA",
+                                          "durationMs":  455000,
+                                          "audioUrl":  "Prabodha/KRISHTU%20NADICHINA%20BATA.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-050",
+                                          "title":  "male nee thraithabodhallo 00_00_36-",
+                                          "durationMs":  356000,
+                                          "audioUrl":  "Prabodha/male%20nee%20thraithabodhallo%2000_00_36-.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-051",
+                                          "title":  "mangalam mahi pradhatha",
+                                          "durationMs":  526000,
+                                          "audioUrl":  "Prabodha/mangalam%20mahi%20pradhatha.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-052",
+                                          "title":  "MANGALAM",
+                                          "durationMs":  526000,
+                                          "audioUrl":  "Prabodha/MANGALAM.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-053",
+                                          "title":  "maya",
+                                          "durationMs":  574000,
+                                          "audioUrl":  "Prabodha/maya.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-054",
+                                          "title":  "Meera Geetam",
+                                          "durationMs":  481000,
+                                          "audioUrl":  "Prabodha/Meera%20Geetam.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-055",
+                                          "title":  "Mohana Sree Ranga",
+                                          "durationMs":  354000,
+                                          "audioUrl":  "Prabodha/Mohana%20Sree%20Ranga.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-056",
+                                          "title":  "mukthi koraku mudu vidyalu",
+                                          "durationMs":  320000,
+                                          "audioUrl":  "Prabodha/mukthi%20koraku%20mudu%20vidyalu.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-057",
+                                          "title":  "na peru gnanam navuru sunyam",
+                                          "durationMs":  432000,
+                                          "audioUrl":  "Prabodha/na%20peru%20gnanam%20navuru%20sunyam.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-058",
+                                          "title":  "Naa Devudave Neevani",
+                                          "durationMs":  433000,
+                                          "audioUrl":  "Prabodha/Naa%20Devudave%20Neevani.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-059",
+                                          "title":  "Namo Namo Namo Namo Ravana Bramha [High quality]",
+                                          "durationMs":  394000,
+                                          "audioUrl":  "Prabodha/Namo%20Namo%20Namo%20Namo%20Ravana%20Bramha%20%5BHigh%20quality%5D.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-060",
+                                          "title":  "neeve devuni nallanaiah",
+                                          "durationMs":  159000,
+                                          "audioUrl":  "Prabodha/neeve%20devuni%20nallanaiah.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-061",
+                                          "title":  "Neevevarannadi Teliyamani-108",
+                                          "durationMs":  369000,
+                                          "audioUrl":  "Prabodha/Neevevarannadi%20Teliyamani-108.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-062",
+                                          "title":  "nenusytham prabodha",
+                                          "durationMs":  253000,
+                                          "audioUrl":  "Prabodha/nenusytham%20prabodha.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-063",
+                                          "title":  "NINNU NEEVU TAGINCHU KORA",
+                                          "durationMs":  489000,
+                                          "audioUrl":  "Prabodha/NINNU%20NEEVU%20TAGINCHU%20KORA.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-064",
+                                          "title":  "Nuvvu Naa Devudavayya Swami",
+                                          "durationMs":  437000,
+                                          "audioUrl":  "Prabodha/Nuvvu%20Naa%20Devudavayya%20Swami.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-065",
+                                          "title":  "paraloka vasa eesa",
+                                          "durationMs":  287000,
+                                          "audioUrl":  "Prabodha/paraloka%20vasa%20eesa.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-066",
+                                          "title":  "pelli ante teluputamu",
+                                          "durationMs":  340000,
+                                          "audioUrl":  "Prabodha/pelli%20ante%20teluputamu.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-067",
+                                          "title":  "Prabodha Guruve Naa Guruvu",
+                                          "durationMs":  447000,
+                                          "audioUrl":  "Prabodha/Prabodha%20Guruve%20Naa%20Guruvu.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-068",
+                                          "title":  "pracharam gna pracharam 00_00_10-",
+                                          "durationMs":  554000,
+                                          "audioUrl":  "Prabodha/pracharam%20gna%20pracharam%2000_00_10-.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-069",
+                                          "title":  "Prayanam prayanam [High quality]",
+                                          "durationMs":  340000,
+                                          "audioUrl":  "Prabodha/Prayanam%20prayanam%20%5BHigh%20quality%5D.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-070",
+                                          "title":  "ra ra ra ravana",
+                                          "durationMs":  356000,
+                                          "audioUrl":  "Prabodha/ra%20ra%20ra%20ravana.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-071",
+                                          "title":  "RajadhiRaja DevadiDeva",
+                                          "durationMs":  520000,
+                                          "audioUrl":  "Prabodha/RajadhiRaja%20DevadiDeva.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-072",
+                                          "title":  "ranam kadu maranamkadu",
+                                          "durationMs":  397000,
+                                          "audioUrl":  "Prabodha/ranam%20kadu%20maranamkadu.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-073",
+                                          "title":  "Randi kadali rarandi pracharaniki raarandi",
+                                          "durationMs":  211000,
+                                          "audioUrl":  "Prabodha/Randi%20kadali%20rarandi%20pracharaniki%20raarandi.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-074",
+                                          "title":  "Rayudu Natakala Rayudu",
+                                          "durationMs":  380000,
+                                          "audioUrl":  "Prabodha/Rayudu%20Natakala%20Rayudu.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-075",
+                                          "title":  "Sapta kanthaya Devuni Chihnam [High quality]",
+                                          "durationMs":  357000,
+                                          "audioUrl":  "Prabodha/Sapta%20kanthaya%20Devuni%20Chihnam%20%5BHigh%20quality%5D.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-076",
+                                          "title":  "Saranam Krishna -106",
+                                          "durationMs":  456000,
+                                          "audioUrl":  "Prabodha/Saranam%20Krishna%20-106.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-077",
+                                          "title":  "SREE RAVANA NEE GNANAMU",
+                                          "durationMs":  401000,
+                                          "audioUrl":  "Prabodha/SREE%20RAVANA%20NEE%20GNANAMU.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-078",
+                                          "title":  "swagatham krishna",
+                                          "durationMs":  203000,
+                                          "audioUrl":  "Prabodha/swagatham%20krishna.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-079",
+                                          "title":  "Swargam Indralokama Narakam Yamarajyama",
+                                          "durationMs":  504000,
+                                          "audioUrl":  "Prabodha/Swargam%20Indralokama%20Narakam%20Yamarajyama.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-080",
+                                          "title":  "Tanani Tanu Taggichu konuvadu",
+                                          "durationMs":  489000,
+                                          "audioUrl":  "Prabodha/Tanani%20Tanu%20Taggichu%20konuvadu.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-081",
+                                          "title":  "Taralirandi Thraitharadhanaku",
+                                          "durationMs":  318000,
+                                          "audioUrl":  "Prabodha/Taralirandi%20Thraitharadhanaku.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-082",
+                                          "title":  "telisindi gnamu na srumthilona",
+                                          "durationMs":  422000,
+                                          "audioUrl":  "Prabodha/telisindi%20gnamu%20na%20srumthilona.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-083",
+                                          "title":  "thandri",
+                                          "durationMs":  467000,
+                                          "audioUrl":  "Prabodha/thandri.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-084",
+                                          "title":  "THAPPADU JANANM TAPPADU MARANAM",
+                                          "durationMs":  417000,
+                                          "audioUrl":  "Prabodha/THAPPADU%20JANANM%20TAPPADU%20MARANAM.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-085",
+                                          "title":  "vandanam sri raja yogiswara 00_00_41-",
+                                          "durationMs":  325000,
+                                          "audioUrl":  "Prabodha/vandanam%20sri%20raja%20yogiswara%2000_00_41-.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-086",
+                                          "title":  "vishswa brahma uttama-106",
+                                          "durationMs":  507000,
+                                          "audioUrl":  "Prabodha/vishswa%20brahma%20uttama-106.mp3"
+                                      },
+                                      {
+                                          "id":  "prabodha-087",
+                                          "title":  "viswadabhirama vinura vema",
+                                          "durationMs":  448000,
+                                          "audioUrl":  "Prabodha/viswadabhirama%20vinura%20vema.mp3"
+                                      }
+                                  ]
+                   }
+               ]
+}

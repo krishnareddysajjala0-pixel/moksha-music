@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moksha Music — Web Player</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #181b24;
+      --surface-2: #232735;
+      --primary: #8b5cf6;
+      --accent: #22d3ee;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 110px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(15, 17, 23, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid #262a38;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    header h1 { font-size: 1.35rem; font-weight: 700; }
+    .search-box {
+      background: var(--surface);
+      border: 1px solid #2d3244;
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 999px;
+      width: 260px;
+      max-width: 100%;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--primary); }
+    main { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+    .album-hero {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      background: var(--surface);
+      padding: 20px;
+      border-radius: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .album-cover {
+      width: 140px;
+      height: 140px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: var(--surface-2);
+      flex-shrink: 0;
+    }
+    .album-info h2 { font-size: 1.6rem; margin-bottom: 6px; }
+    .album-info p { color: var(--muted); font-size: 0.95rem; }
+    .track-list { display: flex; flex-direction: column; gap: 4px; }
+    .track {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .track:hover { background: var(--surface); }
+    .track.active { background: rgba(139, 92, 246, 0.18); color: #c4b5fd; }
+    .track-num { width: 28px; text-align: center; color: var(--muted); font-size: 0.9rem; }
+    .track-title { flex: 1; font-size: 0.98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .track-dur { color: var(--muted); font-size: 0.85rem; }
+    .player-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--surface);
+      border-top: 1px solid #2a2f40;
+      padding: 12px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .player-controls {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .now-playing { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .now-playing img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
+    .now-title { font-weight: 600; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .now-artist { font-size: 0.8rem; color: var(--muted); }
+    .btns { display: flex; align-items: center; gap: 10px; }
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    button.play-btn { background: var(--primary); font-weight: 600; padding: 9px 18px; }
+    button:hover { filter: brightness(1.12); }
+    .seek-row {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
+    .status { color: var(--muted); padding: 24px; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Moksha Music</h1>
+    <input id="search" class="search-box" type="search" placeholder="Search songs..." />
+  </header>
+
+  <main>
+    <div id="album-hero" class="album-hero" style="display:none;">
+      <img id="album-cover" class="album-cover" alt="Album Cover" />
+      <div class="album-info">
+        <h2 id="album-title">Loading...</h2>
+        <p id="album-meta"></p>
+      </div>
+    </div>
+    <div id="status" class="status">Loading catalog...</div>
+    <div id="tracks" class="track-list"></div>
+  </main>
+
+  <div id="player-bar" class="player-bar" style="display:none;">
+    <div class="player-controls">
+      <div class="now-playing">
+        <img id="now-cover" alt="" />
+        <div style="min-width:0;">
+          <div id="now-title" class="now-title">—</div>
+          <div id="now-artist" class="now-artist">—</div>
+        </div>
+      </div>
+      <div class="btns">
+        <button id="prev-btn" title="Previous">⏮</button>
+        <button id="play-btn" class="play-btn">▶ Play</button>
+        <button id="next-btn" title="Next">⏭</button>
+      </div>
+    </div>
+    <div class="seek-row">
+      <span id="cur-time">0:00</span>
+      <input id="seek" type="range" min="0" max="100" value="0" />
+      <span id="tot-time">0:00</span>
+    </div>
+  </div>
+
+  <audio id="audio"></audio>
+
+  <script>
+    const R2_BASE = "https://pub-1aa454e6993b4b5e9542781784d08b27.r2.dev";
+    const audio = document.getElementById("audio");
+    const tracksEl = document.getElementById("tracks");
+    const statusEl = document.getElementById("status");
+    const searchEl = document.getElementById("search");
+    const playBtn = document.getElementById("play-btn");
+    const seekEl = document.getElementById("seek");
+    const curTimeEl = document.getElementById("cur-time");
+    const totTimeEl = document.getElementById("tot-time");
+
+    let allTracks = [];
+    let currentIndex = -1;
+    let currentAlbum = null;
+
+    function resolveUrl(path) {
+      if (!path) return "";
+      return path.startsWith("http") ? path : `${R2_BASE}/${path.replace(/^\/+/, "")}`;
+    }
+
+    function fmt(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    async function loadCatalog() {
+      let data = null;
+      for (const url of [`${R2_BASE}/catalog.json`, "/catalog.json", "../catalog.json"]) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) { data = await res.json(); break; }
+        } catch (_) {}
+      }
+      if (!data || !data.albums?.length) {
+        statusEl.textContent = "Could not load catalog.json. Make sure it is uploaded to R2 (with CORS) or served locally.";
+        return;
+      }
+      statusEl.style.display = "none";
+      currentAlbum = data.albums[0];
+      allTracks = currentAlbum.tracks || [];
+
+      const coverUrl = resolveUrl(currentAlbum.coverUrl);
+      document.getElementById("album-hero").style.display = "flex";
+      document.getElementById("album-cover").src = coverUrl;
+      document.getElementById("album-title").textContent = currentAlbum.title;
+      document.getElementById("album-meta").textContent = `${currentAlbum.artist} • ${allTracks.length} songs`;
+      renderTracks(allTracks);
+    }
+
+    function renderTracks(list) {
+      tracksEl.innerHTML = "";
+      list.forEach((track) => {
+        const idx = allTracks.indexOf(track);
+        const div = document.createElement("div");
+        div.className = "track" + (idx === currentIndex ? " active" : "");
+        div.innerHTML = `
+          <div class="track-num">${idx === currentIndex ? "♫" : idx + 1}</div>
+          <div class="track-title">${track.title}</div>
+          <div class="track-dur">${track.durationMs ? fmt(track.durationMs) : ""}</div>
+        `;
+        div.onclick = () => playTrack(idx);
+        tracksEl.appendChild(div);
+      });
+    }
+
+    function playTrack(idx) {
+      if (idx < 0 || idx >= allTracks.length) return;
+      currentIndex = idx;
+      const track = allTracks[idx];
+      audio.src = resolveUrl(track.audioUrl);
+      audio.play();
+      document.getElementById("player-bar").style.display = "flex";
+      document.getElementById("now-title").textContent = track.title;
+      document.getElementById("now-artist").textContent = currentAlbum.title;
+      document.getElementById("now-cover").src = resolveUrl(currentAlbum.coverUrl);
+      filterTracks();
+    }
+
+    function filterTracks() {
+      const q = searchEl.value.trim().toLowerCase();
+      renderTracks(q ? allTracks.filter(t => t.title.toLowerCase().includes(q)) : allTracks);
+    }
+
+    searchEl.addEventListener("input", filterTracks);
+    playBtn.onclick = () => audio.paused ? audio.play() : audio.pause();
+    document.getElementById("prev-btn").onclick = () => playTrack((currentIndex - 1 + allTracks.length) % allTracks.length);
+    document.getElementById("next-btn").onclick = () => playTrack((currentIndex + 1) % allTracks.length);
+
+    audio.onplay = () => { playBtn.textContent = "⏸ Pause"; };
+    audio.onpause = () => { playBtn.textContent = "▶ Play"; };
+    audio.onended = () => playTrack((currentIndex + 1) % allTracks.length);
+    audio.ontimeupdate = () => {
+      if (audio.duration) {
+        seekEl.max = Math.floor(audio.duration * 1000);
+        seekEl.value = Math.floor(audio.currentTime * 1000);
+        curTimeEl.textContent = fmt(audio.currentTime * 1000);
+        totTimeEl.textContent = fmt(audio.duration * 1000);
+      }
+    };
+    seekEl.oninput = () => { audio.currentTime = seekEl.value / 1000; };
+
+    loadCatalog();
+  </script>
+</body>
+</html>
