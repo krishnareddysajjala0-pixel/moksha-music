@@ -32,7 +32,7 @@ class PlaybackService : MediaSessionService() {
             .build()
 
         val mediaSourceFactory = DefaultMediaSourceFactory(this)
-            .setDataSourceFactory(app.audioCacheManager.cacheDataSourceFactory)
+            .setDataSourceFactory(app.audioCacheManager.mediaDataSourceFactory)
 
         val player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(mediaSourceFactory)
