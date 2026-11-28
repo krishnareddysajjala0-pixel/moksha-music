@@ -236,7 +236,7 @@
       <div id="recent-row" class="album-row"></div>
     </div>
 
-    <div class="section-header"><h2>Albums & Playlists</h2></div>
+    <div class="section-header" id="albums-header"><h2>Albums & Playlists</h2></div>
     <div id="album-row" class="album-row"></div>
 
     <div id="hero-card" class="hero-card" style="display:none;">
@@ -674,9 +674,15 @@
       };
 
       const q = searchEl.value.trim().toLowerCase();
+      const isSearching = q.length > 0;
+      document.getElementById("recent-section").style.display = isSearching ? "none" : (library.recentlyPlayed.length ? "block" : "none");
+      document.getElementById("albums-header").style.display = isSearching ? "none" : "flex";
+      albumRowEl.style.display = isSearching ? "none" : "flex";
+      heroEl.style.display = (isSearching || !selected) ? "none" : "flex";
+
       let displayAlbum = selected;
-      let visible = selected.tracks;
-      if (q) {
+      let visible = selected ? selected.tracks : [];
+      if (isSearching) {
         const allMap = new Map();
         albums.flatMap(a => a.tracks || []).forEach(t => { if (!allMap.has(t.id)) allMap.set(t.id, t); });
         visible = Array.from(allMap.values()).filter(t =>
@@ -685,13 +691,20 @@
           (t.albumTitle || "").toLowerCase().includes(q)
         );
         displayAlbum = { id: "search-results", title: "Search Results", artist: `Matching "${searchEl.value.trim()}"`, tracks: visible };
-        document.getElementById("hero-title").textContent = `Search Results (${visible.length})`;
-        document.getElementById("hero-meta").textContent = `Across all albums & local tracks`;
       }
 
       tracksEl.innerHTML = "";
+      if (isSearching) {
+        const hdr = document.createElement("div");
+        hdr.className = "section-header";
+        hdr.innerHTML = `<h2>Search Results (${visible.length})</h2>`;
+        tracksEl.appendChild(hdr);
+      }
       if (!visible.length) {
-        tracksEl.innerHTML = `<div class="status">${q ? `No songs match "${searchEl.value.trim()}".` : "Playlist is empty."}</div>`;
+        const emptyDiv = document.createElement("div");
+        emptyDiv.className = "status";
+        emptyDiv.textContent = isSearching ? `No songs match "${searchEl.value.trim()}".` : "Playlist is empty.";
+        tracksEl.appendChild(emptyDiv);
         return;
       }
 
