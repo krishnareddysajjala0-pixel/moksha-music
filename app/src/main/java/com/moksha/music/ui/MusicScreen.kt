@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,12 +29,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
@@ -89,14 +93,17 @@ import com.moksha.music.data.SavedPlaylistDto
 import com.moksha.music.data.Track
 import com.moksha.music.ui.theme.AccentGold
 import com.moksha.music.ui.theme.AccentViolet
+import com.moksha.music.ui.theme.LightBgBottom
+import com.moksha.music.ui.theme.LightBgTop
 import com.moksha.music.ui.theme.MidnightBgBottom
 import com.moksha.music.ui.theme.MidnightBgTop
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MusicScreen(
     state: MusicUiState,
+    onToggleTheme: () -> Unit,
     onSelectAlbum: (Album) -> Unit,
     onPlayTrack: (Album, Int) -> Unit,
     onPlayShuffled: (Album) -> Unit,
@@ -136,12 +143,15 @@ fun MusicScreen(
         }
     }
 
+    val bgTop = if (state.isDarkTheme) MidnightBgTop else LightBgTop
+    val bgBottom = if (state.isDarkTheme) MidnightBgBottom else LightBgBottom
+
     Scaffold(
         containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = Modifier.background(
             Brush.verticalGradient(
-                colors = listOf(MidnightBgTop, MidnightBgBottom)
+                colors = listOf(bgTop, bgBottom)
             )
         ),
         topBar = {
@@ -157,6 +167,12 @@ fun MusicScreen(
                     containerColor = Color.Transparent
                 ),
                 actions = {
+                    IconButton(onClick = onToggleTheme) {
+                        Icon(
+                            imageVector = if (state.isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                            contentDescription = "Toggle light/dark mode"
+                        )
+                    }
                     IconButton(onClick = {
                         newPlaylistName = ""
                         showCreatePlaylistDialog = true
@@ -254,17 +270,18 @@ fun MusicScreen(
                 }
 
                 item {
-                    Row(
+                    FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
                             text = "Albums & Playlists",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.align(Alignment.CenterVertically)
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilledTonalButton(
@@ -989,6 +1006,8 @@ private fun ExpandedNowPlayingDialog(
             modifier = Modifier.fillMaxSize(),
             color = Color.Transparent
         ) {
+            val expTop = if (state.isDarkTheme) MidnightBgTop else LightBgTop
+            val expBottom = if (state.isDarkTheme) MidnightBgBottom else LightBgBottom
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -996,8 +1015,8 @@ private fun ExpandedNowPlayingDialog(
                         Brush.verticalGradient(
                             listOf(
                                 AccentViolet.copy(alpha = 0.28f),
-                                MidnightBgTop,
-                                MidnightBgBottom
+                                expTop,
+                                expBottom
                             )
                         )
                     )

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Moksha Music — Web App</title>
   <style>
     :root {
@@ -10,6 +10,9 @@
       --bg-bottom: #0a0c12;
       --surface: #171a26;
       --surface-2: #222638;
+      --header-bg: rgba(20, 17, 38, 0.88);
+      --player-bg: linear-gradient(90deg, rgba(28,24,48,0.97), rgba(23,26,38,0.97));
+      --border: rgba(255, 255, 255, 0.08);
       --primary: #9d7bff;
       --gold: #f5b74c;
       --cyan: #22d3ee;
@@ -17,27 +20,44 @@
       --muted: #a1a7b8;
       --danger: #f87171;
     }
+    body.light {
+      --bg-top: #ede9fe;
+      --bg-bottom: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #eef2ff;
+      --header-bg: rgba(248, 250, 252, 0.92);
+      --player-bg: linear-gradient(90deg, rgba(255,255,255,0.98), rgba(245,243,255,0.98));
+      --border: rgba(15, 23, 42, 0.12);
+      --primary: #6d28d9;
+      --gold: #d97706;
+      --cyan: #0891b2;
+      --text: #0f172a;
+      --muted: #475569;
+      --danger: #dc2626;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 65%);
       background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
-      padding-bottom: 140px;
+      padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+      transition: background 0.2s, color 0.2s;
     }
     header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(20, 17, 38, 0.86);
+      background: var(--header-bg);
       backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
@@ -145,17 +165,29 @@
     .pill-btn:hover { filter: brightness(1.12); }
 
     .player-wrap {
-      position: fixed; bottom: 10px; left: 12px; right: 12px; z-index: 30;
+      position: fixed; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 10px; right: 10px; z-index: 30;
       max-width: 960px; margin: 0 auto;
     }
     .player-bar {
-      background: linear-gradient(90deg, rgba(28,24,48,0.96), rgba(23,26,38,0.96));
+      background: var(--player-bg);
       backdrop-filter: blur(16px);
       border: 1px solid rgba(157, 123, 255, 0.35);
       border-radius: 22px;
-      padding: 10px 16px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      padding: 10px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
       display: flex; flex-direction: column; gap: 6px;
+    }
+    @media (max-width: 600px) {
+      header { padding: 10px 12px; }
+      .header-actions { width: 100%; }
+      .search-box { width: 100%; flex: 1 1 100%; }
+      .album-card { width: 132px; }
+      .album-card img, .cover-placeholder { height: 112px; }
+      .player-top { flex-wrap: wrap; gap: 8px; }
+      .now-playing { flex: 1 1 100%; }
+      .player-controls { width: 100%; justify-content: space-between; }
+      .hero-card { padding: 12px; }
+      .hero-cover { width: 58px; height: 58px; }
     }
     .player-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .now-playing { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; cursor: pointer; }
@@ -198,6 +230,7 @@
     </div>
     <div class="header-actions">
       <input id="search" class="search-box" type="search" placeholder="Search songs..." />
+      <button class="pill-btn" id="theme-btn" title="Toggle Light/Dark Mode">☀️ Light</button>
       <button class="pill-btn" id="new-pl-btn">+ Playlist</button>
       <label class="pill-btn" style="cursor:pointer;">
         + Local Files
@@ -285,6 +318,20 @@
   <script>
     const R2_BASE = "https://pub-1aa454e6993b4b5e9542781784d08b27.r2.dev";
     const STORAGE_KEY = "moksha_music_web_library_v1";
+    const THEME_KEY = "moksha_music_theme_v1";
+
+    const themeBtn = document.getElementById("theme-btn");
+    function applyTheme(mode) {
+      const isLight = mode === "light";
+      document.body.classList.toggle("light", isLight);
+      themeBtn.textContent = isLight ? "🌙 Dark" : "☀️ Light";
+      localStorage.setItem(THEME_KEY, isLight ? "light" : "dark");
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+    themeBtn.onclick = () => {
+      const next = document.body.classList.contains("light") ? "dark" : "light";
+      applyTheme(next);
+    };
 
     const audio = document.getElementById("audio");
     const albumRowEl = document.getElementById("album-row");

@@ -48,10 +48,11 @@ class MainActivity : ComponentActivity() {
         autoScanDeviceAudioIfPermitted()
 
         setContent {
-            MokshaMusicTheme {
-                val state by viewModel.uiState.collectAsState()
+            val state by viewModel.uiState.collectAsState()
+            MokshaMusicTheme(darkTheme = state.isDarkTheme) {
                 MusicScreen(
                     state = state,
+                    onToggleTheme = viewModel::toggleTheme,
                     onSelectAlbum = viewModel::selectAlbum,
                     onPlayTrack = viewModel::playAlbumTrack,
                     onPlayShuffled = viewModel::playShuffled,

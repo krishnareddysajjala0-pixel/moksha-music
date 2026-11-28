@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 
 data class MusicUiState(
     val isLoading: Boolean = true,
+    val isDarkTheme: Boolean = true,
     val albums: List<Album> = emptyList(),
     val selectedAlbum: Album? = null,
     val searchQuery: String = "",
@@ -53,7 +54,10 @@ data class MusicUiState(
 class MusicViewModel(application: Application) : AndroidViewModel(application) {
 
     private val app = application as MokshaMusicApp
-    private val _uiState = MutableStateFlow(MusicUiState())
+    private val prefs = application.getSharedPreferences("moksha_prefs", Application.MODE_PRIVATE)
+    private val _uiState = MutableStateFlow(
+        MusicUiState(isDarkTheme = prefs.getBoolean("is_dark_theme", true))
+    )
     val uiState: StateFlow<MusicUiState> = _uiState.asStateFlow()
 
     private var controller: MediaController? = null
@@ -124,6 +128,12 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateSearchQuery(query: String) {
         _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun toggleTheme() {
+        val next = !_uiState.value.isDarkTheme
+        prefs.edit().putBoolean("is_dark_theme", next).apply()
+        _uiState.update { it.copy(isDarkTheme = next) }
     }
 
     fun toggleLike(track: Track) {
