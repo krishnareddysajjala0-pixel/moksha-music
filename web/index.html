@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="icon" type="image/png" href="icon-512.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
   <title>Moksha Music — Web App</title>
   <style>
     :root {
@@ -57,10 +58,10 @@
       justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-dot {
-      width: 12px; height: 12px; border-radius: 50%;
-      background: linear-gradient(135deg, var(--primary), var(--gold));
-      box-shadow: 0 0 12px var(--primary);
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 10px; object-fit: cover;
+      border: 1px solid rgba(245, 183, 76, 0.45);
+      box-shadow: 0 2px 10px rgba(157, 123, 255, 0.35);
     }
     header h1 { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.2px; }
     .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -208,7 +209,7 @@
 <body>
   <header>
     <div class="brand">
-      <div class="brand-dot"></div>
+      <img src="icon-512.png" alt="Moksha Music" class="brand-logo" />
       <h1>Moksha Music</h1>
     </div>
     <div class="header-actions">
