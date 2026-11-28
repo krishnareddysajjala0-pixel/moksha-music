@@ -537,6 +537,17 @@
     }
 
     function getAllAlbums() {
+      const allKnownTracks = [...remoteAlbums, ...sessionLocalAlbums]
+        .flatMap(a => a.tracks || []);
+      const seen = new Set();
+      const offlineTracks = allKnownTracks.filter(t => {
+        if (!offlineSavedUrls.has(t.audioUrl) || seen.has(t.id)) return false;
+        seen.add(t.id);
+        return true;
+      });
+      const offlineAlbum = offlineTracks.length
+        ? [{ id: "offline-downloads", title: "Offline Downloads", artist: "Saved in Browser", coverUrl: offlineTracks[0].coverUrl || "", tracks: offlineTracks, badge: "OFFLINE" }]
+        : [];
       const liked = library.likedTracks.length
         ? [{ id: "liked-songs", title: "Liked Songs", artist: "Your Favorites", coverUrl: library.likedTracks[0].coverUrl || "", tracks: library.likedTracks, badge: "LIKED" }]
         : [];
@@ -544,7 +555,7 @@
         id: p.id, title: p.name, artist: "Playlist",
         coverUrl: p.tracks[0]?.coverUrl || "", tracks: p.tracks, badge: "PLAYLIST", isCustomPlaylist: true
       }));
-      return [...remoteAlbums, ...liked, ...pls, ...sessionLocalAlbums];
+      return [...remoteAlbums, ...offlineAlbum, ...liked, ...pls, ...sessionLocalAlbums];
     }
 
     async function loadCatalog() {
@@ -643,16 +654,29 @@
       };
 
       const q = searchEl.value.trim().toLowerCase();
-      const visible = q ? selected.tracks.filter(t => t.title.toLowerCase().includes(q)) : selected.tracks;
+      let displayAlbum = selected;
+      let visible = selected.tracks;
+      if (q) {
+        const allMap = new Map();
+        albums.flatMap(a => a.tracks || []).forEach(t => { if (!allMap.has(t.id)) allMap.set(t.id, t); });
+        visible = Array.from(allMap.values()).filter(t =>
+          (t.title || "").toLowerCase().includes(q) ||
+          (t.artist || "").toLowerCase().includes(q) ||
+          (t.albumTitle || "").toLowerCase().includes(q)
+        );
+        displayAlbum = { id: "search-results", title: "Search Results", artist: `Matching "${searchEl.value.trim()}"`, tracks: visible };
+        document.getElementById("hero-title").textContent = `Search Results (${visible.length})`;
+        document.getElementById("hero-meta").textContent = `Across all albums & local tracks`;
+      }
 
       tracksEl.innerHTML = "";
       if (!visible.length) {
-        tracksEl.innerHTML = `<div class="status">${selected.tracks.length ? "No matching songs." : "Playlist is empty."}</div>`;
+        tracksEl.innerHTML = `<div class="status">${q ? `No songs match "${searchEl.value.trim()}".` : "Playlist is empty."}</div>`;
         return;
       }
 
-      visible.forEach(track => {
-        const idx = selected.tracks.indexOf(track);
+      visible.forEach((track, vIdx) => {
+        const idx = q ? vIdx : selected.tracks.indexOf(track);
         const isLiked = library.likedTracks.some(t => t.id === track.id);
         const isOffline = offlineSavedUrls.has(track.audioUrl);
         const isCurrent = currentTrack?.id === track.id;
@@ -672,10 +696,10 @@
         `;
         row.onclick = (e) => {
           if (e.target.closest(".like-btn") || e.target.closest(".opt-btn")) return;
-          playFromAlbum(selected, idx, false);
+          playFromAlbum(displayAlbum, idx, false);
         };
         row.querySelector(".like-btn").onclick = () => toggleLike(track);
-        row.querySelector(".opt-btn").onclick = () => openTrackOptions(track, selected);
+        row.querySelector(".opt-btn").onclick = () => openTrackOptions(track, displayAlbum);
         tracksEl.appendChild(row);
       });
     }

@@ -274,15 +274,11 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun refreshDownloadState(statusMessage: String? = null) {
-        val allTrackIds = _uiState.value.albums.flatMap { it.tracks }.map { it.id }.toSet()
-        val downloaded = allTrackIds.filter { app.offlineDownloadManager.isTrackDownloaded(it) }.toSet()
-        _uiState.update {
-            it.copy(
-                downloadedTrackIds = downloaded,
-                offlineStorageBytes = app.offlineDownloadManager.getOfflineStorageBytes(),
-                statusMessage = statusMessage ?: it.statusMessage
-            )
-        }
+        publishAlbums(
+            isDemoData = _uiState.value.isDemoData,
+            errorMessage = _uiState.value.errorMessage,
+            statusMessage = statusMessage
+        )
     }
 
     fun saveCustomLyrics(trackId: String, lyrics: String) {
@@ -430,11 +426,30 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
 
-        val combined = remoteAlbums + likedAlbum + playlistAlbums + customLocalAlbums + scannedDeviceAlbums
+        val baseCombined = remoteAlbums + likedAlbum + playlistAlbums + customLocalAlbums + scannedDeviceAlbums
+        val allUniqueTracks = baseCombined
+            .flatMap { it.tracks }
+            .distinctBy { it.id }
+        val downloadedTracks = allUniqueTracks.filter { app.offlineDownloadManager.isTrackDownloaded(it.id) }
+        val offlineAlbum = if (downloadedTracks.isNotEmpty()) {
+            listOf(
+                Album(
+                    id = "offline-downloads",
+                    title = "Offline Downloads",
+                    artist = "Saved on Device",
+                    year = null,
+                    coverUrl = downloadedTracks.firstOrNull { it.coverUrl.isNotBlank() }?.coverUrl.orEmpty(),
+                    tracks = downloadedTracks
+                )
+            )
+        } else {
+            emptyList()
+        }
+
+        val combined = remoteAlbums + offlineAlbum + likedAlbum + playlistAlbums + customLocalAlbums + scannedDeviceAlbums
         val currentSelectedId = selected?.id ?: _uiState.value.selectedAlbum?.id
         val nextSelected = combined.find { it.id == currentSelectedId } ?: combined.firstOrNull()
-        val allIds = combined.flatMap { it.tracks }.map { it.id }.toSet()
-        val downloaded = allIds.filter { app.offlineDownloadManager.isTrackDownloaded(it) }.toSet()
+        val downloaded = downloadedTracks.map { it.id }.toSet()
 
         _uiState.update {
             it.copy(

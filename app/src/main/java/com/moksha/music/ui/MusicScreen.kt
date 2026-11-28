@@ -312,7 +312,7 @@ fun MusicScreen(
                     OutlinedTextField(
                         value = state.searchQuery,
                         onValueChange = onSearchQueryChange,
-                        placeholder = { Text("Search songs in album...") },
+                        placeholder = { Text("Search all songs & albums...") },
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                         trailingIcon = {
                             if (state.searchQuery.isNotEmpty()) {
@@ -423,17 +423,59 @@ fun MusicScreen(
                     }
                 }
 
-                val selectedAlbum = state.selectedAlbum
-                if (selectedAlbum != null) {
-                    val isCustomPlaylist = state.playlists.any { it.id == selectedAlbum.id }
-                    val query = state.searchQuery.trim().lowercase()
-                    val visibleTracks = if (query.isEmpty()) {
-                        selectedAlbum.tracks
+                val query = state.searchQuery.trim().lowercase()
+                if (query.isNotEmpty()) {
+                    val searchMatches = state.albums
+                        .flatMap { it.tracks }
+                        .distinctBy { it.id }
+                        .filter {
+                            it.title.lowercase().contains(query) ||
+                                it.artist.lowercase().contains(query) ||
+                                it.albumTitle.lowercase().contains(query)
+                        }
+                    item {
+                        Text(
+                            text = "Search Results (${searchMatches.size})",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
+                    if (searchMatches.isEmpty()) {
+                        item {
+                            Text(
+                                text = "No songs match \"${state.searchQuery}\".",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
+                            )
+                        }
                     } else {
-                        selectedAlbum.tracks.filter {
-                            it.title.lowercase().contains(query) || it.artist.lowercase().contains(query)
+                        itemsIndexed(searchMatches, key = { _, t -> "search_${t.id}" }) { idx, track ->
+                            TrackRow(
+                                index = idx + 1,
+                                track = track,
+                                isCurrent = track.id == state.currentTrackId,
+                                isLiked = state.likedTrackIds.contains(track.id),
+                                isDownloaded = state.downloadedTrackIds.contains(track.id),
+                                isDownloading = state.downloadingTrackIds.contains(track.id),
+                                isInCustomPlaylist = false,
+                                onClick = { onPlaySingleTrack(track) },
+                                onToggleLike = { onToggleLike(track) },
+                                onAddToPlaylist = { trackForPlaylistPicker = track },
+                                onRemoveFromPlaylist = {},
+                                onPlayNext = { onPlayNext(track) },
+                                onAddToQueue = { onAddToQueue(track) },
+                                onDownload = { onDownloadTrack(track) },
+                                onOpenLyrics = { lyricsDialogTrack = track }
+                            )
                         }
                     }
+                } else {
+                    val selectedAlbum = state.selectedAlbum
+                    if (selectedAlbum != null) {
+                        val isCustomPlaylist = state.playlists.any { it.id == selectedAlbum.id }
+                        val visibleTracks = selectedAlbum.tracks
 
                     item {
                         Spacer(modifier = Modifier.height(14.dp))
@@ -559,6 +601,7 @@ fun MusicScreen(
                                 onOpenLyrics = { lyricsDialogTrack = track }
                             )
                         }
+                    }
                     }
                 }
             }
@@ -1012,6 +1055,7 @@ private fun AlbumCard(
     onClick: () -> Unit
 ) {
     val badgeText = when {
+        album.id == "offline-downloads" -> "OFFLINE"
         album.id == "liked-songs" -> "LIKED"
         album.artist == "Playlist" -> "PLAYLIST"
         album.isLocal -> "LOCAL"
