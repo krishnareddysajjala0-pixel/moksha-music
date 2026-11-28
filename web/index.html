@@ -214,6 +214,7 @@
       <input id="search" class="search-box" type="search" placeholder="Search songs..." />
       <button class="pill-btn" id="sleep-btn" title="Sleep Timer">🌙 Sleep</button>
       <button class="pill-btn" id="eq-btn" title="Equalizer & Speed">🎛️ EQ</button>
+      <button class="pill-btn" id="storage-btn" title="Offline Storage">💾 Storage</button>
       <button class="pill-btn" id="theme-btn" title="Toggle Light/Dark Mode">☀️ Light</button>
       <button class="pill-btn" id="new-pl-btn">+ Playlist</button>
       <label class="pill-btn" style="cursor:pointer;">
@@ -363,6 +364,25 @@
       <div id="queue-list"></div>
       <div class="modal-actions">
         <button class="pill-btn" onclick="closeModal('queue-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Storage & Offline Files Modal -->
+  <div id="storage-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Storage & Offline Files</h3>
+      <p id="storage-summary" style="color:var(--muted);font-size:0.85rem;margin-bottom:10px;"></p>
+      <p style="color:var(--muted);font-size:0.78rem;margin-bottom:12px;">
+        <strong>Where stored:</strong><br/>
+        • Offline R2 songs → Browser Cache (<code>moksha-offline-v1</code>)<br/>
+        • Scanned local folders → Browser IndexedDB (<code>moksha_local_audio_db</code>)
+      </p>
+      <div id="storage-list" style="max-height:220px;overflow-y:auto;margin-bottom:12px;"></div>
+      <div class="modal-actions" style="flex-wrap:wrap;">
+        <button class="pill-btn danger" id="clear-offline-btn">Clear Offline Songs</button>
+        <button class="pill-btn danger" id="clear-local-db-btn">Clear Local Folders</button>
+        <button class="pill-btn" onclick="closeModal('storage-modal')">Close</button>
       </div>
     </div>
   </div>
@@ -935,6 +955,59 @@
     document.getElementById("queue-btn").onclick = () => { renderQueueModal(); openModal("queue-modal"); };
     document.getElementById("sleep-btn").onclick = () => openModal("sleep-modal");
     document.getElementById("eq-btn").onclick = () => openModal("eq-modal");
+    document.getElementById("storage-btn").onclick = () => { renderStorageModal(); openModal("storage-modal"); };
+
+    function renderStorageModal() {
+      const allTracks = [...remoteAlbums, ...sessionLocalAlbums].flatMap(a => a.tracks || []);
+      const seen = new Set();
+      const offlineTracks = allTracks.filter(t => {
+        if (!offlineSavedUrls.has(t.audioUrl) || seen.has(t.id)) return false;
+        seen.add(t.id);
+        return true;
+      });
+      document.getElementById("storage-summary").textContent =
+        `Offline R2 Songs: ${offlineTracks.length} • Local Folder Albums: ${sessionLocalAlbums.length}`;
+      const list = document.getElementById("storage-list");
+      list.innerHTML = offlineTracks.length
+        ? ""
+        : `<p style="color:var(--muted);font-size:0.85rem;">No offline songs saved yet.</p>`;
+      offlineTracks.forEach(t => {
+        const div = document.createElement("div");
+        div.className = "pl-option";
+        div.innerHTML = `
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${t.title}</span>
+          <button class="icon-btn" style="padding:2px 8px;color:var(--red);">🗑</button>
+        `;
+        div.onclick = (e) => {
+          if (e.target.closest("button")) {
+            saveTrackOffline(t).then(renderStorageModal);
+          } else {
+            activeQueue = [t];
+            playQueueIndex(0);
+            closeModal("storage-modal");
+          }
+        };
+        list.appendChild(div);
+      });
+    }
+
+    document.getElementById("clear-offline-btn").onclick = async () => {
+      if ("caches" in window) await caches.delete(OFFLINE_CACHE);
+      offlineSavedUrls = new Set();
+      render();
+      renderStorageModal();
+    };
+
+    document.getElementById("clear-local-db-btn").onclick = async () => {
+      try {
+        const db = await openLocalDb();
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).clear();
+      } catch {}
+      sessionLocalAlbums = [];
+      render();
+      renderStorageModal();
+    };
 
     document.querySelectorAll("#speed-chips button").forEach(btn => {
       btn.onclick = () => {

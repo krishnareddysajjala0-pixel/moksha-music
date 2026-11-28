@@ -61,7 +61,8 @@ data class MusicUiState(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val cacheSizeBytes: Long = 0L,
-    val offlineStorageBytes: Long = 0L
+    val offlineStorageBytes: Long = 0L,
+    val offlineStoragePath: String = ""
 )
 
 class MusicViewModel(application: Application) : AndroidViewModel(application) {
@@ -461,6 +462,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
                 recentlyPlayed = userLibrary.recentlyPlayed.map { t -> t.toTrack() },
                 downloadedTrackIds = downloaded,
                 offlineStorageBytes = app.offlineDownloadManager.getOfflineStorageBytes(),
+                offlineStoragePath = app.offlineDownloadManager.getStoragePath(),
                 isDemoData = isDemoData,
                 errorMessage = errorMessage,
                 statusMessage = statusMessage ?: it.statusMessage,
@@ -585,8 +587,16 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     fun clearAudioCache() {
         app.audioCacheManager.clearCache()
         _uiState.update {
-            it.copy(cacheSizeBytes = app.audioCacheManager.getCacheSizeBytes())
+            it.copy(
+                cacheSizeBytes = app.audioCacheManager.getCacheSizeBytes(),
+                statusMessage = "Cleared stream cache"
+            )
         }
+    }
+
+    fun clearAllOfflineDownloads() {
+        app.offlineDownloadManager.clearAllDownloads()
+        refreshDownloadState("Cleared all offline downloaded files")
     }
 
     private fun connectMediaController() {

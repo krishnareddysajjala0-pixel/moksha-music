@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
                     onSeekTo = viewModel::seekTo,
                     onRefresh = viewModel::loadCatalog,
                     onClearCache = viewModel::clearAudioCache,
+                    onClearOfflineDownloads = viewModel::clearAllOfflineDownloads,
                     onScanDeviceAudio = ::handleScanDeviceAudio,
                     onPickLocalAudioFiles = { albumName ->
                         pendingLocalAlbumName = albumName

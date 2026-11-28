@@ -133,6 +133,7 @@ fun MusicScreen(
     onSeekTo: (Long) -> Unit,
     onRefresh: () -> Unit,
     onClearCache: () -> Unit,
+    onClearOfflineDownloads: () -> Unit,
     onScanDeviceAudio: () -> Unit,
     onPickLocalAudioFiles: (albumName: String) -> Unit,
     onSearchQueryChange: (String) -> Unit,
@@ -630,27 +631,112 @@ fun MusicScreen(
     if (showStorageDialog) {
         val cacheMb = state.cacheSizeBytes / (1024.0 * 1024.0)
         val offlineMb = state.offlineStorageBytes / (1024.0 * 1024.0)
+        val offlineTracks = state.albums
+            .flatMap { it.tracks }
+            .distinctBy { it.id }
+            .filter { state.downloadedTrackIds.contains(it.id) }
+        val context = androidx.compose.ui.platform.LocalContext.current
+
         AlertDialog(
             onDismissRequest = { showStorageDialog = false },
-            title = { Text("Storage & Offline Downloads") },
+            title = { Text("Storage & Offline Files") },
             text = {
-                Text(
-                    String.format(
-                        Locale.US,
-                        "Stream Cache: %.2f MB / 512 MB\nOffline Saved Songs: %d tracks (%.2f MB)",
-                        cacheMb,
-                        state.downloadedTrackIds.size,
-                        offlineMb
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        String.format(
+                            Locale.US,
+                            "Stream Cache: %.2f MB / 512 MB\nOffline Saved Songs: %d tracks (%.2f MB)",
+                            cacheMb,
+                            offlineTracks.size,
+                            offlineMb
+                        ),
+                        style = MaterialTheme.typography.bodyMedium
                     )
-                )
+                    if (state.offlineStoragePath.isNotBlank()) {
+                        Text(
+                            text = "Stored at:\n${state.offlineStoragePath}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (offlineTracks.isNotEmpty()) {
+                        Text(
+                            text = "Saved Files (${offlineTracks.size}):",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        LazyColumn(modifier = Modifier.height(140.dp)) {
+                            items(offlineTracks, key = { "dlg_${it.id}" }) { t ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            onPlaySingleTrack(t)
+                                            showStorageDialog = false
+                                        }
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = t.title,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(
+                                        onClick = { onDownloadTrack(t) },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Delete,
+                                            contentDescription = "Remove offline",
+                                            tint = RedOff,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            try {
+                                val intent = android.content.Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)
+                                context.startActivity(intent)
+                            } catch (_: Exception) {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Folder: ${state.offlineStoragePath}",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Open Device Files")
+                    }
+                }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        onClearCache()
-                        showStorageDialog = false
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (offlineTracks.isNotEmpty()) {
+                        TextButton(
+                            onClick = {
+                                onClearOfflineDownloads()
+                                showStorageDialog = false
+                            }
+                        ) { Text("Clear Offline", color = RedOff) }
                     }
-                ) { Text("Clear Stream Cache") }
+                    TextButton(
+                        onClick = {
+                            onClearCache()
+                            showStorageDialog = false
+                        }
+                    ) { Text("Clear Cache") }
+                }
             },
             dismissButton = {
                 TextButton(onClick = { showStorageDialog = false }) { Text("Close") }

@@ -1,6 +1,7 @@
 package com.moksha.music.data
 
 import android.content.Context
+import android.os.Environment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -9,18 +10,28 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Downloads remote tracks (e.g., from Cloudflare R2) into app-private offline storage
+ * Downloads remote tracks (e.g., from Cloudflare R2) into app-specific Music storage
  * so they can be played with zero internet connection.
  */
 class OfflineDownloadManager(
     context: Context,
     private val httpClient: OkHttpClient
 ) {
-    private val offlineDir = File(context.filesDir, "offline_tracks").apply { mkdirs() }
+    private val offlineDir: File = (
+        context.getExternalFilesDir(Environment.DIRECTORY_MUSIC)?.let { File(it, "MokshaOffline") }
+            ?: File(context.filesDir, "offline_tracks")
+        ).apply { mkdirs() }
+
+    private val legacyDir = File(context.filesDir, "offline_tracks")
+
+    fun getStoragePath(): String = offlineDir.absolutePath
 
     private fun fileFor(trackId: String): File {
         val safeName = trackId.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-        return File(offlineDir, "$safeName.audio")
+        val newFile = File(offlineDir, "$safeName.mp3")
+        if (newFile.exists()) return newFile
+        val oldFile = File(legacyDir, "$safeName.audio")
+        return if (oldFile.exists()) oldFile else newFile
     }
 
     fun isDownloaded(trackId: String): Boolean {
@@ -74,7 +85,14 @@ class OfflineDownloadManager(
         fileFor(trackId).delete()
     }
 
+    fun clearAllDownloads() {
+        offlineDir.listFiles()?.forEach { it.delete() }
+        legacyDir.listFiles()?.forEach { it.delete() }
+    }
+
     fun getOfflineStorageBytes(): Long {
-        return offlineDir.listFiles()?.sumOf { it.length() } ?: 0L
+        val mainBytes = offlineDir.listFiles()?.sumOf { it.length() } ?: 0L
+        val legacyBytes = legacyDir.listFiles()?.sumOf { it.length() } ?: 0L
+        return mainBytes + legacyBytes
     }
 }
