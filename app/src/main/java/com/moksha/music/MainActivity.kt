@@ -2,16 +2,19 @@ package com.moksha.music
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.moksha.music.ui.MusicScreen
 import com.moksha.music.ui.MusicViewModel
 import com.moksha.music.ui.theme.MokshaMusicTheme
@@ -43,12 +46,30 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        WindowCompat.setDecorFitsSystemWindows(window, true)
         requestNotificationPermissionIfNeeded()
         autoScanDeviceAudioIfPermitted()
 
         setContent {
             val state by viewModel.uiState.collectAsState()
+            SideEffect {
+                val barColor = if (state.isDarkTheme) {
+                    AndroidColor.parseColor("#0A0C12")
+                } else {
+                    AndroidColor.parseColor("#F8FAFC")
+                }
+                @Suppress("DEPRECATION")
+                window.statusBarColor = if (state.isDarkTheme) {
+                    AndroidColor.parseColor("#141126")
+                } else {
+                    AndroidColor.parseColor("#EDE9FE")
+                }
+                @Suppress("DEPRECATION")
+                window.navigationBarColor = barColor
+                val insetsController = WindowInsetsControllerCompat(window, window.decorView)
+                insetsController.isAppearanceLightStatusBars = !state.isDarkTheme
+                insetsController.isAppearanceLightNavigationBars = !state.isDarkTheme
+            }
             MokshaMusicTheme(darkTheme = state.isDarkTheme) {
                 MusicScreen(
                     state = state,
