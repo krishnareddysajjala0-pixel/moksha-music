@@ -17,7 +17,9 @@ import com.moksha.music.data.SavedPlaylistDto
 import com.moksha.music.data.Track
 import com.moksha.music.data.UserLibraryData
 import com.moksha.music.data.toTrack
+import com.moksha.music.player.EqPreset
 import com.moksha.music.player.PlaybackService
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +37,11 @@ data class MusicUiState(
     val searchQuery: String = "",
     val likedTrackIds: Set<String> = emptySet(),
     val playlists: List<SavedPlaylistDto> = emptyList(),
+    val recentlyPlayed: List<Track> = emptyList(),
+    val downloadedTrackIds: Set<String> = emptySet(),
+    val downloadingTrackIds: Set<String> = emptySet(),
+    val queueTracks: List<Track> = emptyList(),
+    val currentQueueIndex: Int = -1,
     val isDemoData: Boolean = false,
     val errorMessage: String? = null,
     val statusMessage: String? = null,
@@ -43,12 +50,18 @@ data class MusicUiState(
     val currentTitle: String = "",
     val currentArtist: String = "",
     val currentCoverUrl: String = "",
+    val currentLyrics: String = "",
     val isPlaying: Boolean = false,
     val shuffleEnabled: Boolean = false,
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
+    val playbackSpeed: Float = 1.0f,
+    val eqPreset: EqPreset = EqPreset.NORMAL,
+    val sleepTimerRemainingSec: Int? = null,
+    val sleepAfterCurrentTrack: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
-    val cacheSizeBytes: Long = 0L
+    val cacheSizeBytes: Long = 0L,
+    val offlineStorageBytes: Long = 0L
 )
 
 class MusicViewModel(application: Application) : AndroidViewModel(application) {
@@ -65,6 +78,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     private var customLocalAlbums: List<Album> = emptyList()
     private var scannedDeviceAlbums: List<Album> = emptyList()
     private var userLibrary: UserLibraryData = UserLibraryData()
+    private var sleepTimerJob: Job? = null
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -80,7 +94,19 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (_uiState.value.sleepAfterCurrentTrack &&
+                reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
+            ) {
+                controller?.pause()
+                _uiState.update {
+                    it.copy(
+                        sleepAfterCurrentTrack = false,
+                        statusMessage = "Sleep timer paused playback at end of track"
+                    )
+                }
+            }
             syncCurrentMediaItem(mediaItem)
+            syncQueueFromPlayer()
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -134,6 +160,147 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         val next = !_uiState.value.isDarkTheme
         prefs.edit().putBoolean("is_dark_theme", next).apply()
         _uiState.update { it.copy(isDarkTheme = next) }
+    }
+
+    fun setPlaybackSpeed(speed: Float) {
+        controller?.setPlaybackSpeed(speed)
+        _uiState.update { it.copy(playbackSpeed = speed) }
+    }
+
+    fun setEqPreset(preset: EqPreset) {
+        app.audioEffectsManager.applyPreset(preset)
+        _uiState.update { it.copy(eqPreset = preset) }
+    }
+
+    fun startSleepTimer(minutes: Int) {
+        sleepTimerJob?.cancel()
+        if (minutes <= 0) {
+            controller?.volume = 1f
+            _uiState.update {
+                it.copy(
+                    sleepTimerRemainingSec = null,
+                    sleepAfterCurrentTrack = false,
+                    statusMessage = "Sleep timer turned off"
+                )
+            }
+            return
+        }
+        val totalSec = minutes * 60
+        _uiState.update {
+            it.copy(
+                sleepAfterCurrentTrack = false,
+                sleepTimerRemainingSec = totalSec,
+                statusMessage = "Sleep timer set for $minutes min"
+            )
+        }
+        sleepTimerJob = viewModelScope.launch {
+            var remaining = totalSec
+            while (remaining > 0) {
+                delay(1000L)
+                remaining--
+                if (remaining in 1..5) {
+                    controller?.volume = remaining / 5f
+                }
+                _uiState.update { it.copy(sleepTimerRemainingSec = remaining) }
+            }
+            controller?.pause()
+            controller?.volume = 1f
+            _uiState.update {
+                it.copy(
+                    sleepTimerRemainingSec = null,
+                    statusMessage = "Sleep timer paused playback"
+                )
+            }
+        }
+    }
+
+    fun setSleepAfterCurrentTrack() {
+        sleepTimerJob?.cancel()
+        controller?.volume = 1f
+        _uiState.update {
+            it.copy(
+                sleepTimerRemainingSec = null,
+                sleepAfterCurrentTrack = true,
+                statusMessage = "Will pause after current track ends"
+            )
+        }
+    }
+
+    fun downloadTrack(track: Track) {
+        if (!track.audioUrl.startsWith("http")) return
+        if (app.offlineDownloadManager.isTrackDownloaded(track.id)) {
+            app.offlineDownloadManager.removeDownload(track.id)
+            refreshDownloadState("Removed offline copy of \"${track.title}\"")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(downloadingTrackIds = it.downloadingTrackIds + track.id)
+            }
+            val ok = app.offlineDownloadManager.downloadTrack(track)
+            _uiState.update {
+                it.copy(downloadingTrackIds = it.downloadingTrackIds - track.id)
+            }
+            refreshDownloadState(
+                if (ok) "Saved \"${track.title}\" for offline playback"
+                else "Failed to download \"${track.title}\""
+            )
+        }
+    }
+
+    fun downloadAlbum(album: Album) {
+        val remoteTracks = album.tracks.filter {
+            it.audioUrl.startsWith("http") && !app.offlineDownloadManager.isTrackDownloaded(it.id)
+        }
+        if (remoteTracks.isEmpty()) {
+            refreshDownloadState("All tracks in \"${album.title}\" are already saved offline")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    downloadingTrackIds = it.downloadingTrackIds + remoteTracks.map { t -> t.id },
+                    statusMessage = "Downloading ${remoteTracks.size} track(s) for offline playback..."
+                )
+            }
+            var count = 0
+            for (t in remoteTracks) {
+                if (app.offlineDownloadManager.downloadTrack(t)) count++
+                _uiState.update { it.copy(downloadingTrackIds = it.downloadingTrackIds - t.id) }
+                refreshDownloadState()
+            }
+            refreshDownloadState("Saved $count track(s) offline")
+        }
+    }
+
+    private fun refreshDownloadState(statusMessage: String? = null) {
+        val allTrackIds = _uiState.value.albums.flatMap { it.tracks }.map { it.id }.toSet()
+        val downloaded = allTrackIds.filter { app.offlineDownloadManager.isTrackDownloaded(it) }.toSet()
+        _uiState.update {
+            it.copy(
+                downloadedTrackIds = downloaded,
+                offlineStorageBytes = app.offlineDownloadManager.getOfflineStorageBytes(),
+                statusMessage = statusMessage ?: it.statusMessage
+            )
+        }
+    }
+
+    fun saveCustomLyrics(trackId: String, lyrics: String) {
+        viewModelScope.launch {
+            userLibrary = app.libraryRepository.saveCustomLyrics(trackId, lyrics)
+            val currentId = _uiState.value.currentTrackId
+            val updatedLyrics = if (currentId == trackId) {
+                lyrics.ifBlank { _uiState.value.currentTrack?.lyrics.orEmpty() }
+            } else {
+                _uiState.value.currentLyrics
+            }
+            _uiState.update {
+                it.copy(
+                    currentLyrics = updatedLyrics,
+                    statusMessage = "Saved lyrics"
+                )
+            }
+        }
     }
 
     fun toggleLike(track: Track) {
@@ -266,6 +433,9 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         val combined = remoteAlbums + likedAlbum + playlistAlbums + customLocalAlbums + scannedDeviceAlbums
         val currentSelectedId = selected?.id ?: _uiState.value.selectedAlbum?.id
         val nextSelected = combined.find { it.id == currentSelectedId } ?: combined.firstOrNull()
+        val allIds = combined.flatMap { it.tracks }.map { it.id }.toSet()
+        val downloaded = allIds.filter { app.offlineDownloadManager.isTrackDownloaded(it) }.toSet()
+
         _uiState.update {
             it.copy(
                 isLoading = false,
@@ -273,6 +443,9 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
                 selectedAlbum = nextSelected,
                 likedTrackIds = userLibrary.likedTracks.map { t -> t.id }.toSet(),
                 playlists = userLibrary.playlists,
+                recentlyPlayed = userLibrary.recentlyPlayed.map { t -> t.toTrack() },
+                downloadedTrackIds = downloaded,
+                offlineStorageBytes = app.offlineDownloadManager.getOfflineStorageBytes(),
                 isDemoData = isDemoData,
                 errorMessage = errorMessage,
                 statusMessage = statusMessage ?: it.statusMessage,
@@ -285,6 +458,16 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(selectedAlbum = album) }
     }
 
+    fun playSingleTrack(track: Track) {
+        val player = controller ?: return
+        val item = track.toMediaItem()
+        player.setMediaItems(listOf(item), 0, 0L)
+        player.prepare()
+        player.play()
+        syncCurrentMediaItem(item)
+        syncQueueFromPlayer()
+    }
+
     fun playAlbumTrack(album: Album, trackIndex: Int) {
         val player = controller ?: return
         val mediaItems = album.tracks.map { it.toMediaItem() }
@@ -292,6 +475,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         player.prepare()
         player.play()
         syncCurrentMediaItem(mediaItems.getOrNull(trackIndex))
+        syncQueueFromPlayer()
     }
 
     fun playShuffled(album: Album) {
@@ -304,6 +488,47 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         player.prepare()
         player.play()
         syncCurrentMediaItem(mediaItems.getOrNull(startIndex))
+        syncQueueFromPlayer()
+    }
+
+    fun playNext(track: Track) {
+        val player = controller ?: return
+        if (player.mediaItemCount == 0) {
+            playSingleTrack(track)
+            return
+        }
+        val insertIndex = (player.currentMediaItemIndex + 1).coerceAtMost(player.mediaItemCount)
+        player.addMediaItem(insertIndex, track.toMediaItem())
+        syncQueueFromPlayer()
+        _uiState.update { it.copy(statusMessage = "\"${track.title}\" will play next") }
+    }
+
+    fun addToQueue(track: Track) {
+        val player = controller ?: return
+        if (player.mediaItemCount == 0) {
+            playSingleTrack(track)
+            return
+        }
+        player.addMediaItem(track.toMediaItem())
+        syncQueueFromPlayer()
+        _uiState.update { it.copy(statusMessage = "Added \"${track.title}\" to queue") }
+    }
+
+    fun removeFromQueue(index: Int) {
+        val player = controller ?: return
+        if (index in 0 until player.mediaItemCount && index != player.currentMediaItemIndex) {
+            player.removeMediaItem(index)
+            syncQueueFromPlayer()
+        }
+    }
+
+    fun jumpToQueueIndex(index: Int) {
+        val player = controller ?: return
+        if (index in 0 until player.mediaItemCount) {
+            player.seekTo(index, 0L)
+            player.play()
+            syncQueueFromPlayer()
+        }
     }
 
     fun togglePlayPause() {
@@ -359,6 +584,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
             controller = mediaController
             mediaController.addListener(playerListener)
             syncCurrentMediaItem(mediaController.currentMediaItem)
+            syncQueueFromPlayer()
             _uiState.update {
                 it.copy(
                     isPlaying = mediaController.isPlaying,
@@ -388,6 +614,32 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun syncQueueFromPlayer() {
+        val player = controller ?: return
+        val allTracksMap = _uiState.value.albums
+            .flatMap { it.tracks }
+            .associateBy { it.id }
+
+        val queue = (0 until player.mediaItemCount).map { idx ->
+            val item = player.getMediaItemAt(idx)
+            allTracksMap[item.mediaId] ?: Track(
+                id = item.mediaId,
+                title = item.mediaMetadata.title?.toString().orEmpty(),
+                artist = item.mediaMetadata.artist?.toString().orEmpty(),
+                albumTitle = item.mediaMetadata.albumTitle?.toString().orEmpty(),
+                durationMs = 0L,
+                audioUrl = "",
+                coverUrl = item.mediaMetadata.artworkUri?.toString().orEmpty()
+            )
+        }
+        _uiState.update {
+            it.copy(
+                queueTracks = queue,
+                currentQueueIndex = player.currentMediaItemIndex
+            )
+        }
+    }
+
     private fun syncCurrentMediaItem(item: MediaItem?) {
         if (item == null) return
         val metadata = item.mediaMetadata
@@ -396,18 +648,32 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
             .flatMap { it.tracks.asSequence() }
             .firstOrNull { it.id == item.mediaId }
 
+        val customLyrics = userLibrary.customLyrics[item.mediaId]
+        val resolvedLyrics = customLyrics ?: matchedTrack?.lyrics.orEmpty()
+
         _uiState.update {
             it.copy(
                 currentTrackId = item.mediaId,
                 currentTrack = matchedTrack,
                 currentTitle = metadata.title?.toString().orEmpty(),
                 currentArtist = metadata.artist?.toString().orEmpty(),
-                currentCoverUrl = metadata.artworkUri?.toString().orEmpty()
+                currentCoverUrl = metadata.artworkUri?.toString().orEmpty(),
+                currentLyrics = resolvedLyrics
             )
+        }
+
+        if (matchedTrack != null) {
+            viewModelScope.launch {
+                userLibrary = app.libraryRepository.recordRecentlyPlayed(matchedTrack)
+                _uiState.update {
+                    it.copy(recentlyPlayed = userLibrary.recentlyPlayed.map { t -> t.toTrack() })
+                }
+            }
         }
     }
 
     private fun Track.toMediaItem(): MediaItem {
+        val resolvedUri = app.offlineDownloadManager.getLocalUriIfDownloaded(id) ?: audioUrl
         val metadataBuilder = MediaMetadata.Builder()
             .setTitle(title)
             .setArtist(artist)
@@ -417,12 +683,13 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         }
         return MediaItem.Builder()
             .setMediaId(id)
-            .setUri(audioUrl)
+            .setUri(resolvedUri)
             .setMediaMetadata(metadataBuilder.build())
             .build()
     }
 
     override fun onCleared() {
+        sleepTimerJob?.cancel()
         controller?.removeListener(playerListener)
         controller?.release()
         controller = null

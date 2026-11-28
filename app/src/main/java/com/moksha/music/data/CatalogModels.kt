@@ -22,7 +22,8 @@ data class TrackDto(
     val id: String,
     val title: String,
     val durationMs: Long = 0L,
-    val audioUrl: String
+    val audioUrl: String,
+    val lyrics: String = ""
 )
 
 data class Album(
@@ -42,5 +43,6 @@ data class Track(
     val albumTitle: String,
     val durationMs: Long,
     val audioUrl: String,
-    val coverUrl: String
+    val coverUrl: String,
+    val lyrics: String = ""
 )

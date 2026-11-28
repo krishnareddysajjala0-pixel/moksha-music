@@ -19,6 +19,8 @@
       --text: #f8fafc;
       --muted: #a1a7b8;
       --danger: #f87171;
+      --green: #22c55e;
+      --red: #ef4444;
     }
     body.light {
       --bg-top: #ede9fe;
@@ -43,22 +45,15 @@
       background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
-      padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(155px + env(safe-area-inset-bottom, 0px));
       transition: background 0.2s, color 0.2s;
     }
     header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: var(--header-bg);
-      backdrop-filter: blur(14px);
+      position: sticky; top: 0; z-index: 20;
+      background: var(--header-bg); backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
+      padding: 12px 16px; display: flex; align-items: center;
+      justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand-dot {
@@ -69,133 +64,106 @@
     header h1 { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.2px; }
     .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .search-box {
-      background: var(--surface);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: var(--text);
-      padding: 9px 14px;
-      border-radius: 999px;
-      width: 240px;
-      max-width: 100%;
-      outline: none;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 9px 14px; border-radius: 999px;
+      width: 220px; max-width: 100%; outline: none;
     }
     .search-box:focus { border-color: var(--primary); }
-    main { max-width: 980px; margin: 0 auto; padding: 20px 16px; }
+    main { max-width: 980px; margin: 0 auto; padding: 18px 16px; }
+    .sleep-banner {
+      background: rgba(34, 197, 94, 0.16); border: 1px solid rgba(34, 197, 94, 0.4);
+      color: var(--green); padding: 8px 14px; border-radius: 12px;
+      font-size: 0.85rem; font-weight: 600; margin-bottom: 14px; cursor: pointer;
+    }
     .section-header {
       display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 12px; gap: 10px; flex-wrap: wrap;
+      margin: 12px 0; gap: 10px; flex-wrap: wrap;
     }
-    .section-header h2 { font-size: 1.1rem; font-weight: 700; }
+    .section-header h2 { font-size: 1.05rem; font-weight: 700; }
     .album-row {
-      display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px;
-      scrollbar-width: thin;
+      display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: thin;
     }
     .album-card {
-      width: 148px; flex-shrink: 0; background: var(--surface);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 16px; padding: 10px; cursor: pointer;
-      transition: transform 0.15s, border-color 0.15s, background 0.15s;
-      position: relative;
+      width: 144px; flex-shrink: 0; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 16px; padding: 10px;
+      cursor: pointer; transition: transform 0.15s, border-color 0.15s; position: relative;
     }
+    .album-card.recent { width: 126px; padding: 8px; }
     .album-card:hover { transform: translateY(-2px); }
     .album-card.active {
       border-color: rgba(245, 183, 76, 0.85);
       background: rgba(157, 123, 255, 0.2);
     }
     .album-card img, .cover-placeholder {
-      width: 100%; height: 126px; border-radius: 10px; object-fit: cover;
+      width: 100%; height: 120px; border-radius: 10px; object-fit: cover;
       background: var(--surface-2); display: flex; align-items: center; justify-content: center;
       font-size: 2rem; color: var(--muted);
     }
+    .album-card.recent img, .album-card.recent .cover-placeholder { height: 86px; }
     .badge {
-      position: absolute; top: 16px; right: 16px;
-      font-size: 0.65rem; font-weight: 800; padding: 3px 7px;
-      border-radius: 6px; color: #0a0c12; background: var(--cyan);
+      position: absolute; top: 14px; right: 14px; font-size: 0.65rem; font-weight: 800;
+      padding: 3px 7px; border-radius: 6px; color: #fff; background: var(--cyan);
     }
-    .badge.liked { background: var(--primary); color: #fff; }
-    .album-title { font-weight: 600; font-size: 0.92rem; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .album-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .badge.liked { background: var(--primary); }
+    .album-title { font-weight: 600; font-size: 0.9rem; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .album-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
     .hero-card {
-      margin: 18px 0; padding: 16px; border-radius: 18px;
-      background: linear-gradient(90deg, rgba(157,123,255,0.18), rgba(23,26,38,0.92));
+      margin: 16px 0; padding: 16px; border-radius: 18px;
+      background: linear-gradient(90deg, rgba(157,123,255,0.18), var(--surface));
       border: 1px solid rgba(157, 123, 255, 0.3);
       display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
     }
     .hero-cover { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; background: var(--surface-2); flex-shrink: 0; }
     .hero-info { flex: 1; min-width: 180px; }
-    .hero-info h3 { font-size: 1.2rem; font-weight: 700; }
-    .hero-info p { color: var(--muted); font-size: 0.86rem; margin-top: 3px; }
+    .hero-info h3 { font-size: 1.18rem; font-weight: 700; }
+    .hero-info p { color: var(--muted); font-size: 0.85rem; margin-top: 3px; }
     .hero-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
     .track-list { display: flex; flex-direction: column; gap: 4px; }
     .track {
-      display: flex; align-items: center; gap: 12px;
-      padding: 10px 12px; border-radius: 12px; cursor: pointer;
-      transition: background 0.15s;
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: 12px; cursor: pointer; transition: background 0.15s;
     }
     .track:hover { background: var(--surface); }
-    .track.active { background: rgba(157, 123, 255, 0.18); color: #d8c8ff; }
-    .track-num { width: 26px; text-align: center; color: var(--muted); font-size: 0.88rem; }
+    .track.active { background: rgba(157, 123, 255, 0.18); color: var(--primary); }
+    .track-num { width: 24px; text-align: center; color: var(--muted); font-size: 0.86rem; }
     .track-main { flex: 1; min-width: 0; }
-    .track-title { font-size: 0.96rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-    .track-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .track-title { font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+    .track-meta { font-size: 0.76rem; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; }
     .icon-btn {
-      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);
-      color: var(--text);
-      cursor: pointer; font-size: 1.05rem; padding: 6px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer; font-size: 1rem; padding: 6px 9px; border-radius: 999px;
       transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
     }
     .icon-btn:hover { background: rgba(255,255,255,0.14); transform: scale(1.05); }
-    .icon-btn.state-on {
-      background: rgba(34, 197, 94, 0.22);
-      border-color: #22c55e;
-      color: #22c55e;
-    }
-    .icon-btn.state-off {
-      background: rgba(239, 68, 68, 0.18);
-      border-color: rgba(239, 68, 68, 0.65);
-      color: #ef4444;
-    }
-    .pill-btn.play-on { background: #22c55e; border-color: transparent; color: #052e16; }
-    .pill-btn.play-off { background: #ef4444; border-color: transparent; color: #fff; }
+    .icon-btn.state-on { background: rgba(34, 197, 94, 0.22); border-color: var(--green); color: var(--green); }
+    .icon-btn.state-off { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.65); color: var(--red); }
     .pill-btn {
-      background: var(--surface-2); color: var(--text); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 999px; padding: 7px 14px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 999px; padding: 7px 13px; cursor: pointer; font-size: 0.82rem; font-weight: 600;
     }
     .pill-btn.primary { background: var(--primary); border-color: transparent; color: #fff; }
+    .pill-btn.play-on { background: var(--green); border-color: transparent; color: #052e16; }
+    .pill-btn.play-off { background: var(--red); border-color: transparent; color: #fff; }
     .pill-btn.danger { color: var(--danger); }
-    .pill-btn:hover { filter: brightness(1.12); }
+    .pill-btn:hover { filter: brightness(1.1); }
 
     .player-wrap {
       position: fixed; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 10px; right: 10px; z-index: 30;
       max-width: 960px; margin: 0 auto;
     }
     .player-bar {
-      background: var(--player-bg);
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(157, 123, 255, 0.35);
-      border-radius: 22px;
-      padding: 10px 14px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      background: var(--player-bg); backdrop-filter: blur(16px);
+      border: 1px solid rgba(157, 123, 255, 0.35); border-radius: 22px;
+      padding: 10px 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
       display: flex; flex-direction: column; gap: 6px;
     }
-    @media (max-width: 600px) {
-      header { padding: 10px 12px; }
-      .header-actions { width: 100%; }
-      .search-box { width: 100%; flex: 1 1 100%; }
-      .album-card { width: 132px; }
-      .album-card img, .cover-placeholder { height: 112px; }
-      .player-top { flex-wrap: wrap; gap: 8px; }
-      .now-playing { flex: 1 1 100%; }
-      .player-controls { width: 100%; justify-content: space-between; }
-      .hero-card { padding: 12px; }
-      .hero-cover { width: 58px; height: 58px; }
-    }
     .player-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .now-playing { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; cursor: pointer; }
+    .now-playing { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
     .now-playing img { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
-    .now-title { font-weight: 600; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .now-artist { font-size: 0.78rem; color: var(--muted); }
-    .player-controls { display: flex; align-items: center; gap: 8px; }
-    .seek-row { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--muted); }
+    .now-title { font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .now-artist { font-size: 0.76rem; color: var(--muted); }
+    .player-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .seek-row { display: flex; align-items: center; gap: 8px; font-size: 0.74rem; color: var(--muted); }
     input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
 
     .modal-backdrop {
@@ -204,22 +172,36 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: var(--surface); border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 18px; padding: 20px; width: 100%; max-width: 400px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto;
     }
     .modal h3 { margin-bottom: 12px; }
-    .modal input[type="text"] {
+    .modal input[type="text"], .modal textarea {
       width: 100%; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.15); background: var(--bg-bottom);
-      color: var(--text); margin-bottom: 14px; outline: none;
+      border: 1px solid var(--border); background: var(--bg-bottom);
+      color: var(--text); margin-bottom: 12px; outline: none; font-family: inherit;
     }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
     .pl-option {
-      display: flex; justify-content: space-between; padding: 10px 12px;
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
       background: var(--surface-2); border-radius: 10px; margin-bottom: 8px; cursor: pointer;
     }
     .pl-option:hover { border: 1px solid var(--primary); }
+    .chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
     .status { color: var(--muted); padding: 24px; text-align: center; }
+
+    @media (max-width: 600px) {
+      header { padding: 10px 12px; }
+      .header-actions { width: 100%; }
+      .search-box { width: 100%; flex: 1 1 100%; }
+      .album-card { width: 130px; }
+      .album-card img, .cover-placeholder { height: 110px; }
+      .player-top { flex-wrap: wrap; gap: 8px; }
+      .now-playing { flex: 1 1 100%; }
+      .player-controls { width: 100%; justify-content: space-between; }
+      .hero-card { padding: 12px; }
+      .hero-cover { width: 58px; height: 58px; }
+    }
   </style>
 </head>
 <body>
@@ -230,6 +212,8 @@
     </div>
     <div class="header-actions">
       <input id="search" class="search-box" type="search" placeholder="Search songs..." />
+      <button class="pill-btn" id="sleep-btn" title="Sleep Timer">🌙 Sleep</button>
+      <button class="pill-btn" id="eq-btn" title="Equalizer & Speed">🎛️ EQ</button>
       <button class="pill-btn" id="theme-btn" title="Toggle Light/Dark Mode">☀️ Light</button>
       <button class="pill-btn" id="new-pl-btn">+ Playlist</button>
       <label class="pill-btn" style="cursor:pointer;">
@@ -244,9 +228,14 @@
   </header>
 
   <main>
-    <div class="section-header">
-      <h2>Albums & Playlists</h2>
+    <div id="sleep-banner" class="sleep-banner" style="display:none;"></div>
+
+    <div id="recent-section" style="display:none;">
+      <div class="section-header"><h2>Recently Played</h2></div>
+      <div id="recent-row" class="album-row"></div>
     </div>
+
+    <div class="section-header"><h2>Albums & Playlists</h2></div>
     <div id="album-row" class="album-row"></div>
 
     <div id="hero-card" class="hero-card" style="display:none;">
@@ -257,6 +246,7 @@
         <div class="hero-btns">
           <button class="pill-btn primary" id="hero-play-btn">▶ Play</button>
           <button class="pill-btn" id="hero-shuffle-btn">🔀 Shuffle</button>
+          <button class="pill-btn" id="hero-offline-btn">⬇ Save Offline</button>
           <button class="pill-btn danger" id="hero-delete-pl-btn" style="display:none;">Delete Playlist</button>
         </div>
       </div>
@@ -277,6 +267,8 @@
           </div>
         </div>
         <div class="player-controls">
+          <button class="icon-btn" id="lyrics-btn" title="Lyrics / Notes">📖</button>
+          <button class="icon-btn" id="queue-btn" title="Up Next Queue">☰</button>
           <button class="icon-btn state-off" id="now-like-btn" title="Like">🤍</button>
           <button class="icon-btn state-off" id="shuffle-btn" title="Shuffle">🔀</button>
           <button class="icon-btn" id="prev-btn" title="Previous">⏮</button>
@@ -299,46 +291,105 @@
       <h3>New Playlist</h3>
       <input id="pl-name-input" type="text" placeholder="e.g. Morning Devotional" />
       <div class="modal-actions">
-        <button class="pill-btn" id="pl-cancel-btn">Cancel</button>
+        <button class="pill-btn" onclick="closeModal('pl-modal')">Cancel</button>
         <button class="pill-btn primary" id="pl-save-btn">Create</button>
       </div>
     </div>
   </div>
 
-  <!-- Add to Playlist Modal -->
+  <!-- Add to Playlist / Track Options Modal -->
   <div id="add-pl-modal" class="modal-backdrop">
     <div class="modal">
-      <h3>Add to Playlist</h3>
-      <p id="add-pl-track-name" style="color:var(--muted);font-size:0.85rem;margin-bottom:12px;"></p>
+      <h3 id="track-opt-title">Track Options</h3>
+      <div class="chip-row">
+        <button class="pill-btn" id="opt-play-next">⏭ Play Next</button>
+        <button class="pill-btn" id="opt-add-queue">➕ Add to Queue</button>
+        <button class="pill-btn" id="opt-offline">⬇ Save Offline</button>
+        <button class="pill-btn" id="opt-lyrics">📖 Lyrics / Notes</button>
+      </div>
+      <h4 style="margin-bottom:8px;font-size:0.9rem;color:var(--muted);">Add to Playlist</h4>
       <div id="add-pl-list"></div>
       <div class="modal-actions">
-        <button class="pill-btn" id="add-pl-close-btn">Close</button>
+        <button class="pill-btn" onclick="closeModal('add-pl-modal')">Close</button>
       </div>
     </div>
   </div>
 
-  <audio id="audio"></audio>
+  <!-- Sleep Timer Modal -->
+  <div id="sleep-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Sleep Timer</h3>
+      <div class="pl-option" onclick="setSleepTimer(15)"><span>15 minutes</span></div>
+      <div class="pl-option" onclick="setSleepTimer(30)"><span>30 minutes</span></div>
+      <div class="pl-option" onclick="setSleepTimer(45)"><span>45 minutes</span></div>
+      <div class="pl-option" onclick="setSleepTimer(60)"><span>60 minutes</span></div>
+      <div class="pl-option" onclick="setSleepEndOfTrack()"><span>End of current track</span></div>
+      <div class="modal-actions">
+        <button class="pill-btn danger" onclick="setSleepTimer(0)">Turn Off</button>
+        <button class="pill-btn" onclick="closeModal('sleep-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EQ & Speed Modal -->
+  <div id="eq-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Equalizer & Speed</h3>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:8px;">Playback Speed</p>
+      <div class="chip-row" id="speed-chips">
+        <button class="pill-btn" data-speed="0.75">0.75x</button>
+        <button class="pill-btn primary" data-speed="1">1.0x</button>
+        <button class="pill-btn" data-speed="1.25">1.25x</button>
+        <button class="pill-btn" data-speed="1.5">1.5x</button>
+      </div>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:8px;">Equalizer Preset</p>
+      <div class="chip-row" id="eq-chips">
+        <button class="pill-btn primary" data-eq="normal">Normal</button>
+        <button class="pill-btn" data-eq="devotional">Devotional</button>
+        <button class="pill-btn" data-eq="bass">Bass Boost</button>
+        <button class="pill-btn" data-eq="acoustic">Acoustic</button>
+        <button class="pill-btn" data-eq="temple">Temple</button>
+      </div>
+      <div class="modal-actions">
+        <button class="pill-btn" onclick="closeModal('eq-modal')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Queue Modal -->
+  <div id="queue-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Up Next Queue</h3>
+      <div id="queue-list"></div>
+      <div class="modal-actions">
+        <button class="pill-btn" onclick="closeModal('queue-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lyrics Modal -->
+  <div id="lyrics-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="lyrics-title">Lyrics / Notes</h3>
+      <textarea id="lyrics-input" rows="8" placeholder="Paste or type lyrics / slokas / notes for this song..."></textarea>
+      <div class="modal-actions">
+        <button class="pill-btn" onclick="closeModal('lyrics-modal')">Close</button>
+        <button class="pill-btn primary" id="lyrics-save-btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="audio" crossorigin="anonymous"></audio>
 
   <script>
     const R2_BASE = "https://pub-1aa454e6993b4b5e9542781784d08b27.r2.dev";
     const STORAGE_KEY = "moksha_music_web_library_v1";
     const THEME_KEY = "moksha_music_theme_v1";
-
-    const themeBtn = document.getElementById("theme-btn");
-    function applyTheme(mode) {
-      const isLight = mode === "light";
-      document.body.classList.toggle("light", isLight);
-      themeBtn.textContent = isLight ? "🌙 Dark" : "☀️ Light";
-      localStorage.setItem(THEME_KEY, isLight ? "light" : "dark");
-    }
-    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
-    themeBtn.onclick = () => {
-      const next = document.body.classList.contains("light") ? "dark" : "light";
-      applyTheme(next);
-    };
+    const OFFLINE_CACHE = "moksha-offline-v1";
 
     const audio = document.getElementById("audio");
     const albumRowEl = document.getElementById("album-row");
+    const recentRowEl = document.getElementById("recent-row");
     const tracksEl = document.getElementById("tracks");
     const statusEl = document.getElementById("status");
     const searchEl = document.getElementById("search");
@@ -349,9 +400,11 @@
     const seekEl = document.getElementById("seek");
     const curTimeEl = document.getElementById("cur-time");
     const totTimeEl = document.getElementById("tot-time");
+    const themeBtn = document.getElementById("theme-btn");
 
     let remoteAlbums = [];
     let sessionLocalAlbums = [];
+    let offlineSavedUrls = new Set();
     let library = loadLibrary();
     let selectedAlbumId = null;
     let activeQueue = [];
@@ -359,19 +412,71 @@
     let currentTrack = null;
     let shuffleEnabled = false;
     let repeatMode = 0; // 0=off, 1=all, 2=one
-    let pendingTrackForPlaylist = null;
+    let sleepTimerId = null;
+    let sleepRemainingSec = 0;
+    let sleepEndOfTrack = false;
+    let lyricsTrackTarget = null;
+
+    // Web Audio EQ
+    let audioCtx = null, bassFilter = null, midFilter = null, trebleFilter = null;
+    function ensureEq() {
+      if (audioCtx) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+        const src = audioCtx.createMediaElementSource(audio);
+        bassFilter = audioCtx.createBiquadFilter();
+        bassFilter.type = "lowshelf"; bassFilter.frequency.value = 120;
+        midFilter = audioCtx.createBiquadFilter();
+        midFilter.type = "peaking"; midFilter.frequency.value = 1000;
+        trebleFilter = audioCtx.createBiquadFilter();
+        trebleFilter.type = "highshelf"; trebleFilter.frequency.value = 4000;
+        src.connect(bassFilter).connect(midFilter).connect(trebleFilter).connect(audioCtx.destination);
+      } catch {}
+    }
+
+    function applyEqPreset(preset) {
+      ensureEq();
+      if (!bassFilter) return;
+      const presets = {
+        normal: [0, 0, 0],
+        devotional: [2, 5, 2],
+        bass: [8, 0, 1],
+        acoustic: [3, 2, 4],
+        temple: [4, 4, 3]
+      };
+      const [b, m, t] = presets[preset] || [0, 0, 0];
+      bassFilter.gain.value = b;
+      midFilter.gain.value = m;
+      trebleFilter.gain.value = t;
+    }
+
+    function applyTheme(mode) {
+      const isLight = mode === "light";
+      document.body.classList.toggle("light", isLight);
+      themeBtn.textContent = isLight ? "🌙 Dark" : "☀️ Light";
+      localStorage.setItem(THEME_KEY, isLight ? "light" : "dark");
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+    themeBtn.onclick = () => applyTheme(document.body.classList.contains("light") ? "dark" : "light");
 
     function loadLibrary() {
       try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { likedTracks: [], playlists: [] };
+        const d = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+        return {
+          likedTracks: d.likedTracks || [],
+          playlists: d.playlists || [],
+          recentlyPlayed: d.recentlyPlayed || [],
+          lyrics: d.lyrics || {}
+        };
       } catch {
-        return { likedTracks: [], playlists: [] };
+        return { likedTracks: [], playlists: [], recentlyPlayed: [], lyrics: {} };
       }
     }
+    function saveLibrary() { localStorage.setItem(STORAGE_KEY, JSON.stringify(library)); }
 
-    function saveLibrary() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(library));
-    }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
 
     function resolveUrl(path) {
       if (!path) return "";
@@ -382,6 +487,53 @@
     function fmt(ms) {
       const s = Math.max(0, Math.floor(ms / 1000));
       return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    async function refreshOfflineCacheIndex() {
+      if (!("caches" in window)) return;
+      try {
+        const cache = await caches.open(OFFLINE_CACHE);
+        const keys = await cache.keys();
+        offlineSavedUrls = new Set(keys.map(k => k.url));
+        render();
+      } catch {}
+    }
+
+    async function saveTrackOffline(track) {
+      if (!("caches" in window) || !track.audioUrl.startsWith("http")) return;
+      try {
+        const cache = await caches.open(OFFLINE_CACHE);
+        if (offlineSavedUrls.has(track.audioUrl)) {
+          await cache.delete(track.audioUrl);
+        } else {
+          await cache.add(track.audioUrl);
+        }
+        await refreshOfflineCacheIndex();
+      } catch {}
+    }
+
+    async function saveAlbumOffline(album) {
+      if (!("caches" in window)) return;
+      const cache = await caches.open(OFFLINE_CACHE);
+      const urls = album.tracks.map(t => t.audioUrl).filter(u => u.startsWith("http") && !offlineSavedUrls.has(u));
+      for (const u of urls) {
+        try { await cache.add(u); } catch {}
+      }
+      await refreshOfflineCacheIndex();
+    }
+
+    async function getPlayableUrl(url) {
+      if ("caches" in window && url.startsWith("http")) {
+        try {
+          const cache = await caches.open(OFFLINE_CACHE);
+          const match = await cache.match(url);
+          if (match) {
+            const blob = await match.blob();
+            return URL.createObjectURL(blob);
+          }
+        } catch {}
+      }
+      return url;
     }
 
     function getAllAlbums() {
@@ -423,10 +575,30 @@
     }
 
     function render() {
-      const albums = getAllAlbums();
-      if (!albums.find(a => a.id === selectedAlbumId)) {
-        selectedAlbumId = albums[0]?.id || null;
+      // Recently Played
+      const recentSec = document.getElementById("recent-section");
+      if (library.recentlyPlayed.length) {
+        recentSec.style.display = "block";
+        recentRowEl.innerHTML = "";
+        library.recentlyPlayed.forEach(t => {
+          const card = document.createElement("div");
+          card.className = "album-card recent";
+          card.innerHTML = `
+            ${t.coverUrl ? `<img src="${t.coverUrl}" alt="" />` : `<div class="cover-placeholder">♫</div>`}
+            <div class="album-title">${t.title}</div>
+          `;
+          card.onclick = () => {
+            activeQueue = [t];
+            playQueueIndex(0);
+          };
+          recentRowEl.appendChild(card);
+        });
+      } else {
+        recentSec.style.display = "none";
       }
+
+      const albums = getAllAlbums();
+      if (!albums.find(a => a.id === selectedAlbumId)) selectedAlbumId = albums[0]?.id || null;
       const selected = albums.find(a => a.id === selectedAlbumId);
 
       albumRowEl.innerHTML = "";
@@ -446,7 +618,7 @@
       const heroEl = document.getElementById("hero-card");
       if (!selected) {
         heroEl.style.display = "none";
-        tracksEl.innerHTML = `<div class="status">No albums loaded yet. Add local files or upload catalog.json to R2.</div>`;
+        tracksEl.innerHTML = `<div class="status">No albums loaded yet.</div>`;
         return;
       }
 
@@ -458,6 +630,9 @@
       document.getElementById("hero-meta").textContent = `${selected.artist} • ${selected.tracks.length} songs`;
       document.getElementById("hero-play-btn").onclick = () => playFromAlbum(selected, 0, false);
       document.getElementById("hero-shuffle-btn").onclick = () => playFromAlbum(selected, 0, true);
+      const offBtn = document.getElementById("hero-offline-btn");
+      offBtn.style.display = selected.tracks.some(t => t.audioUrl.startsWith("http")) ? "inline-block" : "none";
+      offBtn.onclick = () => saveAlbumOffline(selected);
 
       const delBtn = document.getElementById("hero-delete-pl-btn");
       delBtn.style.display = selected.isCustomPlaylist ? "inline-block" : "none";
@@ -472,13 +647,14 @@
 
       tracksEl.innerHTML = "";
       if (!visible.length) {
-        tracksEl.innerHTML = `<div class="status">${selected.tracks.length ? "No matching songs." : "Playlist is empty. Tap ➕ on any song to add it here."}</div>`;
+        tracksEl.innerHTML = `<div class="status">${selected.tracks.length ? "No matching songs." : "Playlist is empty."}</div>`;
         return;
       }
 
       visible.forEach(track => {
         const idx = selected.tracks.indexOf(track);
         const isLiked = library.likedTracks.some(t => t.id === track.id);
+        const isOffline = offlineSavedUrls.has(track.audioUrl);
         const isCurrent = currentTrack?.id === track.id;
         const row = document.createElement("div");
         row.className = "track" + (isCurrent ? " active" : "");
@@ -486,26 +662,20 @@
           <div class="track-num">${isCurrent ? "♫" : idx + 1}</div>
           <div class="track-main">
             <div class="track-title">${track.title}</div>
-            <div class="track-meta">${track.artist}${track.durationMs ? " • " + fmt(track.durationMs) : ""}</div>
+            <div class="track-meta">
+              ${isOffline ? `<span style="color:var(--green);">✓ Offline</span>` : ""}
+              <span>${track.artist}${track.durationMs ? " • " + fmt(track.durationMs) : ""}</span>
+            </div>
           </div>
-          <button class="icon-btn like-btn" title="Like">${isLiked ? "❤️" : "🤍"}</button>
-          <button class="icon-btn pl-btn" title="${selected.isCustomPlaylist ? "Remove" : "Add to playlist"}">${selected.isCustomPlaylist ? "✕" : "➕"}</button>
+          <button class="icon-btn like-btn ${isLiked ? 'state-on' : 'state-off'}" title="Like">${isLiked ? "❤️" : "🤍"}</button>
+          <button class="icon-btn opt-btn" title="More options">⋮</button>
         `;
         row.onclick = (e) => {
-          if (e.target.closest(".like-btn") || e.target.closest(".pl-btn")) return;
+          if (e.target.closest(".like-btn") || e.target.closest(".opt-btn")) return;
           playFromAlbum(selected, idx, false);
         };
         row.querySelector(".like-btn").onclick = () => toggleLike(track);
-        row.querySelector(".pl-btn").onclick = () => {
-          if (selected.isCustomPlaylist) {
-            const pl = library.playlists.find(p => p.id === selected.id);
-            if (pl) pl.tracks = pl.tracks.filter(t => t.id !== track.id);
-            saveLibrary();
-            render();
-          } else {
-            openAddToPlaylist(track);
-          }
-        };
+        row.querySelector(".opt-btn").onclick = () => openTrackOptions(track, selected);
         tracksEl.appendChild(row);
       });
     }
@@ -515,20 +685,39 @@
       activeQueue = [...album.tracks];
       if (shuffled) {
         shuffleEnabled = true;
-        shuffleBtn.classList.add("on");
+        syncToggleStyles();
         idx = Math.floor(Math.random() * activeQueue.length);
       }
       playQueueIndex(idx);
     }
 
-    function playQueueIndex(idx) {
+    async function playQueueIndex(idx) {
       if (idx < 0 || idx >= activeQueue.length) return;
       currentIndex = idx;
       currentTrack = activeQueue[idx];
-      audio.src = currentTrack.audioUrl;
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      audio.src = await getPlayableUrl(currentTrack.audioUrl);
       audio.play();
+      library.recentlyPlayed = [currentTrack, ...library.recentlyPlayed.filter(t => t.id !== currentTrack.id)].slice(0, 15);
+      saveLibrary();
+      updateMediaSession(currentTrack);
       updateNowPlayingBar();
       render();
+    }
+
+    function updateMediaSession(track) {
+      if (!("mediaSession" in navigator) || !track) return;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.title,
+        artist: track.artist,
+        album: track.albumTitle || "Moksha Music",
+        artwork: track.coverUrl ? [{ src: track.coverUrl, sizes: "512x512", type: "image/jpeg" }] : []
+      });
+      navigator.mediaSession.setActionHandler("play", () => audio.play());
+      navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+      navigator.mediaSession.setActionHandler("previoustrack", prevTrack);
+      navigator.mediaSession.setActionHandler("nexttrack", nextTrack);
+      navigator.mediaSession.setActionHandler("seekto", (d) => { if (d.seekTime != null) audio.currentTime = d.seekTime; });
     }
 
     function updateNowPlayingBar() {
@@ -555,6 +744,12 @@
     }
 
     function nextTrack() {
+      if (sleepEndOfTrack) {
+        sleepEndOfTrack = false;
+        audio.pause();
+        updateSleepBanner();
+        return;
+      }
       if (!activeQueue.length) return;
       if (repeatMode === 2) { playQueueIndex(currentIndex); return; }
       if (shuffleEnabled && activeQueue.length > 1) {
@@ -571,13 +766,26 @@
       playQueueIndex((currentIndex - 1 + activeQueue.length) % activeQueue.length);
     }
 
-    function openAddToPlaylist(track) {
-      pendingTrackForPlaylist = track;
-      document.getElementById("add-pl-track-name").textContent = track.title;
+    function openTrackOptions(track, album) {
+      document.getElementById("track-opt-title").textContent = track.title;
+      document.getElementById("opt-play-next").onclick = () => {
+        if (!activeQueue.length) { activeQueue = [track]; playQueueIndex(0); }
+        else { activeQueue.splice(currentIndex + 1, 0, track); }
+        closeModal("add-pl-modal");
+      };
+      document.getElementById("opt-add-queue").onclick = () => {
+        if (!activeQueue.length) { activeQueue = [track]; playQueueIndex(0); }
+        else { activeQueue.push(track); }
+        closeModal("add-pl-modal");
+      };
+      const offBtn = document.getElementById("opt-offline");
+      offBtn.style.display = track.audioUrl.startsWith("http") ? "inline-block" : "none";
+      offBtn.textContent = offlineSavedUrls.has(track.audioUrl) ? "🗑 Remove Offline" : "⬇ Save Offline";
+      offBtn.onclick = () => { saveTrackOffline(track); closeModal("add-pl-modal"); };
+      document.getElementById("opt-lyrics").onclick = () => { closeModal("add-pl-modal"); openLyricsModal(track); };
+
       const listEl = document.getElementById("add-pl-list");
-      listEl.innerHTML = library.playlists.length
-        ? ""
-        : `<p style="color:var(--muted);margin-bottom:12px;">No playlists yet. Click "+ Playlist" at the top first.</p>`;
+      listEl.innerHTML = library.playlists.length ? "" : `<p style="color:var(--muted);margin-bottom:10px;">No playlists yet.</p>`;
       library.playlists.forEach(pl => {
         const div = document.createElement("div");
         div.className = "pl-option";
@@ -585,20 +793,107 @@
         div.onclick = () => {
           if (!pl.tracks.some(t => t.id === track.id)) pl.tracks.push(track);
           saveLibrary();
-          document.getElementById("add-pl-modal").classList.remove("open");
+          closeModal("add-pl-modal");
           render();
         };
         listEl.appendChild(div);
       });
-      document.getElementById("add-pl-modal").classList.add("open");
+      openModal("add-pl-modal");
     }
 
-    // Event bindings
-    searchEl.addEventListener("input", render);
-    playBtn.onclick = () => audio.paused ? audio.play() : audio.pause();
-    document.getElementById("next-btn").onclick = nextTrack;
-    document.getElementById("prev-btn").onclick = prevTrack;
-    nowLikeBtn.onclick = () => currentTrack && toggleLike(currentTrack);
+    function openLyricsModal(track) {
+      if (!track) return;
+      lyricsTrackTarget = track;
+      document.getElementById("lyrics-title").textContent = `Lyrics / Notes — ${track.title}`;
+      document.getElementById("lyrics-input").value = library.lyrics[track.id] || track.lyrics || "";
+      openModal("lyrics-modal");
+    }
+
+    document.getElementById("lyrics-save-btn").onclick = () => {
+      if (lyricsTrackTarget) {
+        library.lyrics[lyricsTrackTarget.id] = document.getElementById("lyrics-input").value;
+        saveLibrary();
+      }
+      closeModal("lyrics-modal");
+    };
+
+    function setSleepTimer(minutes) {
+      clearInterval(sleepTimerId);
+      sleepTimerId = null;
+      sleepEndOfTrack = false;
+      audio.volume = 1;
+      if (minutes <= 0) {
+        sleepRemainingSec = 0;
+        updateSleepBanner();
+        closeModal("sleep-modal");
+        return;
+      }
+      sleepRemainingSec = minutes * 60;
+      updateSleepBanner();
+      sleepTimerId = setInterval(() => {
+        sleepRemainingSec--;
+        if (sleepRemainingSec > 0 && sleepRemainingSec <= 5) audio.volume = sleepRemainingSec / 5;
+        if (sleepRemainingSec <= 0) {
+          clearInterval(sleepTimerId);
+          sleepTimerId = null;
+          audio.pause();
+          audio.volume = 1;
+        }
+        updateSleepBanner();
+      }, 1000);
+      closeModal("sleep-modal");
+    }
+
+    function setSleepEndOfTrack() {
+      clearInterval(sleepTimerId);
+      sleepTimerId = null;
+      sleepRemainingSec = 0;
+      sleepEndOfTrack = true;
+      audio.volume = 1;
+      updateSleepBanner();
+      closeModal("sleep-modal");
+    }
+
+    function updateSleepBanner() {
+      const el = document.getElementById("sleep-banner");
+      if (sleepEndOfTrack) {
+        el.style.display = "block";
+        el.textContent = "🌙 Sleep Timer: pausing at end of current track (click to change)";
+      } else if (sleepRemainingSec > 0) {
+        el.style.display = "block";
+        el.textContent = `🌙 Sleep Timer: ${Math.floor(sleepRemainingSec / 60)}:${String(sleepRemainingSec % 60).padStart(2, "0")} remaining`;
+      } else {
+        el.style.display = "none";
+      }
+      el.onclick = () => openModal("sleep-modal");
+    }
+
+    function renderQueueModal() {
+      const list = document.getElementById("queue-list");
+      list.innerHTML = activeQueue.length ? "" : `<p style="color:var(--muted);">Queue is empty.</p>`;
+      activeQueue.forEach((t, idx) => {
+        const isCur = idx === currentIndex;
+        const div = document.createElement("div");
+        div.className = "pl-option";
+        div.innerHTML = `
+          <span style="color:${isCur ? 'var(--green)' : 'var(--text)'};font-weight:${isCur ? 700 : 400};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            ${isCur ? '♫ ' : `${idx + 1}. `}${t.title}
+          </span>
+          ${!isCur ? `<button class="icon-btn" style="padding:2px 8px;">✕</button>` : ""}
+        `;
+        div.onclick = (e) => {
+          if (e.target.closest("button")) {
+            activeQueue.splice(idx, 1);
+            if (idx < currentIndex) currentIndex--;
+            renderQueueModal();
+          } else {
+            playQueueIndex(idx);
+            closeModal("queue-modal");
+          }
+        };
+        list.appendChild(div);
+      });
+    }
 
     function syncToggleStyles() {
       shuffleBtn.classList.toggle("state-on", shuffleEnabled);
@@ -607,11 +902,32 @@
       repeatBtn.classList.toggle("state-off", repeatMode === 0);
     }
 
-    shuffleBtn.onclick = () => {
-      shuffleEnabled = !shuffleEnabled;
-      syncToggleStyles();
-    };
+    searchEl.addEventListener("input", render);
+    playBtn.onclick = () => audio.paused ? audio.play() : audio.pause();
+    document.getElementById("next-btn").onclick = nextTrack;
+    document.getElementById("prev-btn").onclick = prevTrack;
+    nowLikeBtn.onclick = () => currentTrack && toggleLike(currentTrack);
+    document.getElementById("lyrics-btn").onclick = () => openLyricsModal(currentTrack);
+    document.getElementById("queue-btn").onclick = () => { renderQueueModal(); openModal("queue-modal"); };
+    document.getElementById("sleep-btn").onclick = () => openModal("sleep-modal");
+    document.getElementById("eq-btn").onclick = () => openModal("eq-modal");
 
+    document.querySelectorAll("#speed-chips button").forEach(btn => {
+      btn.onclick = () => {
+        audio.playbackRate = parseFloat(btn.dataset.speed);
+        document.querySelectorAll("#speed-chips button").forEach(b => b.classList.remove("primary"));
+        btn.classList.add("primary");
+      };
+    });
+    document.querySelectorAll("#eq-chips button").forEach(btn => {
+      btn.onclick = () => {
+        applyEqPreset(btn.dataset.eq);
+        document.querySelectorAll("#eq-chips button").forEach(b => b.classList.remove("primary"));
+        btn.classList.add("primary");
+      };
+    });
+
+    shuffleBtn.onclick = () => { shuffleEnabled = !shuffleEnabled; syncToggleStyles(); };
     repeatBtn.onclick = () => {
       repeatMode = (repeatMode + 1) % 3;
       repeatBtn.textContent = repeatMode === 2 ? "🔂" : "🔁";
@@ -641,20 +957,19 @@
 
     document.getElementById("new-pl-btn").onclick = () => {
       document.getElementById("pl-name-input").value = "";
-      document.getElementById("pl-modal").classList.add("open");
+      openModal("pl-modal");
     };
-    document.getElementById("pl-cancel-btn").onclick = () => document.getElementById("pl-modal").classList.remove("open");
     document.getElementById("pl-save-btn").onclick = () => {
       const name = document.getElementById("pl-name-input").value.trim() || "My Playlist";
       const id = "pl-" + Date.now();
       library.playlists.unshift({ id, name, tracks: [] });
       saveLibrary();
       selectedAlbumId = id;
-      document.getElementById("pl-modal").classList.remove("open");
+      closeModal("pl-modal");
       render();
     };
-    document.getElementById("add-pl-close-btn").onclick = () => document.getElementById("add-pl-modal").classList.remove("open");
 
+    // IndexedDB Local Audio Persistence
     const AUDIO_EXT_RE = /\.(mp3|m4a|wav|ogg|flac|aac|opus|webm)$/i;
     const IDB_NAME = "moksha_local_audio_db";
     const IDB_STORE = "albums";
@@ -688,15 +1003,8 @@
           req.onerror = () => res([]);
         });
         sessionLocalAlbums = all.map(a => ({
-          id: a.id,
-          title: a.title,
-          artist: a.artist,
-          coverUrl: "",
-          badge: "LOCAL",
-          tracks: a.tracks.map(t => ({
-            ...t,
-            audioUrl: URL.createObjectURL(t.blob)
-          }))
+          id: a.id, title: a.title, artist: a.artist, coverUrl: "", badge: "LOCAL",
+          tracks: a.tracks.map(t => ({ ...t, audioUrl: URL.createObjectURL(t.blob) }))
         }));
       } catch {}
     }
@@ -706,7 +1014,6 @@
         f => (f.type && f.type.startsWith("audio/")) || AUDIO_EXT_RE.test(f.name)
       );
       if (!audioFiles.length) return;
-
       const groups = new Map();
       audioFiles.forEach((f) => {
         let folderName = `Local (${audioFiles.length})`;
@@ -717,29 +1024,19 @@
         if (!groups.has(folderName)) groups.set(folderName, []);
         groups.get(folderName).push(f);
       });
-
       const dbRecords = [];
       groups.forEach((groupFiles, folderName) => {
         const id = "local-" + folderName.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now();
         const storedTracks = groupFiles.map((f, i) => ({
-          id: `${id}-${i}`,
-          title: f.name.replace(/\.[^/.]+$/, ""),
-          artist: "Local Device",
-          albumTitle: folderName,
-          durationMs: 0,
-          blob: f
+          id: `${id}-${i}`, title: f.name.replace(/\.[^/.]+$/, ""),
+          artist: "Local Device", albumTitle: folderName, durationMs: 0, blob: f
         }));
         dbRecords.push({ id, title: folderName, artist: "Your Device", tracks: storedTracks });
         sessionLocalAlbums.unshift({
-          id,
-          title: folderName,
-          artist: "Your Device",
-          coverUrl: "",
-          badge: "LOCAL",
+          id, title: folderName, artist: "Your Device", coverUrl: "", badge: "LOCAL",
           tracks: storedTracks.map(t => ({ ...t, audioUrl: URL.createObjectURL(t.blob) }))
         });
       });
-
       saveLocalAlbumsToDb(dbRecords);
       if (sessionLocalAlbums.length) selectedAlbumId = sessionLocalAlbums[0].id;
       render();
@@ -748,7 +1045,7 @@
     document.getElementById("local-folder-input").onchange = (e) => addFilesAsLocalAlbums(e.target.files, true);
     document.getElementById("local-file-input").onchange = (e) => addFilesAsLocalAlbums(e.target.files, false);
 
-    restoreLocalAlbumsFromDb().then(loadCatalog);
+    Promise.all([restoreLocalAlbumsFromDb(), refreshOfflineCacheIndex()]).then(loadCatalog);
   </script>
 </body>
 </html>

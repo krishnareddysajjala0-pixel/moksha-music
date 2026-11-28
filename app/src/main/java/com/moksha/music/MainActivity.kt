@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
                     onToggleTheme = viewModel::toggleTheme,
                     onSelectAlbum = viewModel::selectAlbum,
                     onPlayTrack = viewModel::playAlbumTrack,
+                    onPlaySingleTrack = viewModel::playSingleTrack,
                     onPlayShuffled = viewModel::playShuffled,
                     onTogglePlayPause = viewModel::togglePlayPause,
                     onToggleShuffle = viewModel::toggleShuffle,
@@ -75,6 +76,17 @@ class MainActivity : ComponentActivity() {
                     onAddTrackToPlaylist = viewModel::addTrackToPlaylist,
                     onRemoveTrackFromPlaylist = viewModel::removeTrackFromPlaylist,
                     onDeletePlaylist = viewModel::deletePlaylist,
+                    onPlayNext = viewModel::playNext,
+                    onAddToQueue = viewModel::addToQueue,
+                    onRemoveFromQueue = viewModel::removeFromQueue,
+                    onJumpToQueueIndex = viewModel::jumpToQueueIndex,
+                    onDownloadTrack = viewModel::downloadTrack,
+                    onDownloadAlbum = viewModel::downloadAlbum,
+                    onSetPlaybackSpeed = viewModel::setPlaybackSpeed,
+                    onSetEqPreset = viewModel::setEqPreset,
+                    onStartSleepTimer = viewModel::startSleepTimer,
+                    onSleepAfterCurrentTrack = viewModel::setSleepAfterCurrentTrack,
+                    onSaveCustomLyrics = viewModel::saveCustomLyrics,
                     onDismissStatus = viewModel::clearStatusMessage
                 )
             }

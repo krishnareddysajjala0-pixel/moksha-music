@@ -32,7 +32,9 @@ data class SavedTrackDto(
 @Serializable
 data class UserLibraryData(
     val likedTracks: List<SavedTrackDto> = emptyList(),
-    val playlists: List<SavedPlaylistDto> = emptyList()
+    val playlists: List<SavedPlaylistDto> = emptyList(),
+    val recentlyPlayed: List<SavedTrackDto> = emptyList(),
+    val customLyrics: Map<String, String> = emptyMap()
 )
 
 /**
@@ -131,6 +133,33 @@ class LibraryRepository(context: Context) {
             val updated = current.copy(
                 playlists = current.playlists.filterNot { it.id == playlistId }
             )
+            save(updated)
+            updated
+        }
+    }
+
+    suspend fun recordRecentlyPlayed(track: Track): UserLibraryData = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val current = readLibraryUnsafe()
+            val filtered = current.recentlyPlayed.filterNot { it.id == track.id }
+            val updated = current.copy(
+                recentlyPlayed = (listOf(track.toSavedDto()) + filtered).take(20)
+            )
+            save(updated)
+            updated
+        }
+    }
+
+    suspend fun saveCustomLyrics(trackId: String, lyrics: String): UserLibraryData = mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val current = readLibraryUnsafe()
+            val updatedMap = current.customLyrics.toMutableMap()
+            if (lyrics.isBlank()) {
+                updatedMap.remove(trackId)
+            } else {
+                updatedMap[trackId] = lyrics.trim()
+            }
+            val updated = current.copy(customLyrics = updatedMap)
             save(updated)
             updated
         }

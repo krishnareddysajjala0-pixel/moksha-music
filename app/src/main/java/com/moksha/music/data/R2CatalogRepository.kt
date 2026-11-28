@@ -67,7 +67,8 @@ class R2CatalogRepository(
                                 albumTitle = albumDto.title,
                                 durationMs = trackDto.durationMs,
                                 audioUrl = resolveUrl(normalizedBase, trackDto.audioUrl),
-                                coverUrl = resolvedCover
+                                coverUrl = resolvedCover,
+                                lyrics = trackDto.lyrics
                             )
                         }
                     )
