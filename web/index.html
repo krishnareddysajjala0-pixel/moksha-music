@@ -233,6 +233,10 @@
       <button class="pill-btn" id="theme-btn" title="Toggle Light/Dark Mode">☀️ Light</button>
       <button class="pill-btn" id="new-pl-btn">+ Playlist</button>
       <label class="pill-btn" style="cursor:pointer;">
+        + Scan Folder
+        <input id="local-folder-input" type="file" webkitdirectory multiple style="display:none;" />
+      </label>
+      <label class="pill-btn" style="cursor:pointer;">
         + Local Files
         <input id="local-file-input" type="file" accept="audio/*" multiple style="display:none;" />
       </label>
@@ -651,32 +655,100 @@
     };
     document.getElementById("add-pl-close-btn").onclick = () => document.getElementById("add-pl-modal").classList.remove("open");
 
-    document.getElementById("local-file-input").onchange = (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      const id = "local-" + Date.now();
-      const tracks = files.map((f, i) => ({
-        id: `${id}-${i}`,
-        title: f.name.replace(/\.[^/.]+$/, ""),
-        artist: "Local Device",
-        albumTitle: "Local Files",
-        durationMs: 0,
-        audioUrl: URL.createObjectURL(f),
-        coverUrl: ""
-      }));
-      sessionLocalAlbums.unshift({
-        id,
-        title: `Local (${files.length})`,
-        artist: "Your Device",
-        coverUrl: "",
-        tracks,
-        badge: "LOCAL"
-      });
-      selectedAlbumId = id;
-      render();
-    };
+    const AUDIO_EXT_RE = /\.(mp3|m4a|wav|ogg|flac|aac|opus|webm)$/i;
+    const IDB_NAME = "moksha_local_audio_db";
+    const IDB_STORE = "albums";
 
-    loadCatalog();
+    function openLocalDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE, { keyPath: "id" });
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveLocalAlbumsToDb(albums) {
+      try {
+        const db = await openLocalDb();
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        const store = tx.objectStore(IDB_STORE);
+        for (const a of albums) store.put(a);
+      } catch {}
+    }
+
+    async function restoreLocalAlbumsFromDb() {
+      try {
+        const db = await openLocalDb();
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const store = tx.objectStore(IDB_STORE);
+        const all = await new Promise((res) => {
+          const req = store.getAll();
+          req.onsuccess = () => res(req.result || []);
+          req.onerror = () => res([]);
+        });
+        sessionLocalAlbums = all.map(a => ({
+          id: a.id,
+          title: a.title,
+          artist: a.artist,
+          coverUrl: "",
+          badge: "LOCAL",
+          tracks: a.tracks.map(t => ({
+            ...t,
+            audioUrl: URL.createObjectURL(t.blob)
+          }))
+        }));
+      } catch {}
+    }
+
+    function addFilesAsLocalAlbums(files, groupByFolder) {
+      const audioFiles = Array.from(files || []).filter(
+        f => (f.type && f.type.startsWith("audio/")) || AUDIO_EXT_RE.test(f.name)
+      );
+      if (!audioFiles.length) return;
+
+      const groups = new Map();
+      audioFiles.forEach((f) => {
+        let folderName = `Local (${audioFiles.length})`;
+        if (groupByFolder && f.webkitRelativePath) {
+          const parts = f.webkitRelativePath.split("/");
+          folderName = parts.length >= 2 ? parts[parts.length - 2] : parts[0];
+        }
+        if (!groups.has(folderName)) groups.set(folderName, []);
+        groups.get(folderName).push(f);
+      });
+
+      const dbRecords = [];
+      groups.forEach((groupFiles, folderName) => {
+        const id = "local-" + folderName.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now();
+        const storedTracks = groupFiles.map((f, i) => ({
+          id: `${id}-${i}`,
+          title: f.name.replace(/\.[^/.]+$/, ""),
+          artist: "Local Device",
+          albumTitle: folderName,
+          durationMs: 0,
+          blob: f
+        }));
+        dbRecords.push({ id, title: folderName, artist: "Your Device", tracks: storedTracks });
+        sessionLocalAlbums.unshift({
+          id,
+          title: folderName,
+          artist: "Your Device",
+          coverUrl: "",
+          badge: "LOCAL",
+          tracks: storedTracks.map(t => ({ ...t, audioUrl: URL.createObjectURL(t.blob) }))
+        });
+      });
+
+      saveLocalAlbumsToDb(dbRecords);
+      if (sessionLocalAlbums.length) selectedAlbumId = sessionLocalAlbums[0].id;
+      render();
+    }
+
+    document.getElementById("local-folder-input").onchange = (e) => addFilesAsLocalAlbums(e.target.files, true);
+    document.getElementById("local-file-input").onchange = (e) => addFilesAsLocalAlbums(e.target.files, false);
+
+    restoreLocalAlbumsFromDb().then(loadCatalog);
   </script>
 </body>
 </html>
