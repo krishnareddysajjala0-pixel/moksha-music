@@ -8,35 +8,35 @@
   <title>Moksha Music — Web App</title>
   <style>
     :root {
-      --bg-top: #141126;
-      --bg-bottom: #0a0c12;
-      --surface: #171a26;
-      --surface-2: #222638;
-      --header-bg: rgba(20, 17, 38, 0.88);
-      --player-bg: linear-gradient(90deg, rgba(28,24,48,0.97), rgba(23,26,38,0.97));
+      --bg-top: #1f1f1f;
+      --bg-bottom: #121212;
+      --surface: #181818;
+      --surface-2: #282828;
+      --header-bg: rgba(18, 18, 18, 0.92);
+      --player-bg: #282828;
       --border: rgba(255, 255, 255, 0.08);
-      --primary: #9d7bff;
-      --gold: #f5b74c;
-      --cyan: #22d3ee;
-      --text: #f8fafc;
-      --muted: #a1a7b8;
+      --primary: #1db954;
+      --gold: #1ed760;
+      --cyan: #1db954;
+      --text: #ffffff;
+      --muted: #b3b3b3;
       --danger: #f87171;
-      --green: #22c55e;
+      --green: #1db954;
       --red: #ef4444;
     }
     body.light {
-      --bg-top: #ede9fe;
-      --bg-bottom: #f8fafc;
-      --surface: #ffffff;
-      --surface-2: #eef2ff;
-      --header-bg: rgba(248, 250, 252, 0.92);
-      --player-bg: linear-gradient(90deg, rgba(255,255,255,0.98), rgba(245,243,255,0.98));
+      --bg-top: #f3f4f6;
+      --bg-bottom: #ffffff;
+      --surface: #f8f9fa;
+      --surface-2: #eaecef;
+      --header-bg: rgba(255, 255, 255, 0.94);
+      --player-bg: #ffffff;
       --border: rgba(15, 23, 42, 0.12);
-      --primary: #6d28d9;
-      --gold: #d97706;
-      --cyan: #0891b2;
-      --text: #0f172a;
-      --muted: #475569;
+      --primary: #169c46;
+      --gold: #1db954;
+      --cyan: #169c46;
+      --text: #121212;
+      --muted: #535353;
       --danger: #dc2626;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -224,8 +224,8 @@
         <input id="local-folder-input" type="file" webkitdirectory multiple style="display:none;" />
       </label>
       <label class="pill-btn" style="cursor:pointer;">
-        + Local Files
-        <input id="local-file-input" type="file" accept="audio/*" multiple style="display:none;" />
+        + Local Audio/Video
+        <input id="local-file-input" type="file" accept="audio/*,video/*" multiple style="display:none;" />
       </label>
     </div>
   </header>
@@ -1082,7 +1082,7 @@
     };
 
     // IndexedDB Local Audio Persistence
-    const AUDIO_EXT_RE = /\.(mp3|m4a|wav|ogg|flac|aac|opus|webm)$/i;
+    const AUDIO_EXT_RE = /\.(mp3|m4a|wav|ogg|flac|aac|opus|webm|mp4|mkv|mov)$/i;
     const IDB_NAME = "moksha_local_audio_db";
     const IDB_STORE = "albums";
 
@@ -1123,7 +1123,7 @@
 
     function addFilesAsLocalAlbums(files, groupByFolder) {
       const audioFiles = Array.from(files || []).filter(
-        f => (f.type && f.type.startsWith("audio/")) || AUDIO_EXT_RE.test(f.name)
+        f => (f.type && (f.type.startsWith("audio/") || f.type.startsWith("video/"))) || AUDIO_EXT_RE.test(f.name)
       );
       if (!audioFiles.length) return;
       const groups = new Map();

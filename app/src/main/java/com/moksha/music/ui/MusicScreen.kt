@@ -137,6 +137,7 @@ fun MusicScreen(
     onClearOfflineDownloads: () -> Unit,
     onScanDeviceAudio: () -> Unit,
     onPickLocalAudioFiles: (albumName: String) -> Unit,
+    onExtractAudioFromVideos: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onToggleLike: (Track) -> Unit,
     onCreatePlaylist: (String) -> Unit,
@@ -456,6 +457,14 @@ fun MusicScreen(
                                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(4.dp))
                                         Text("Local", style = MaterialTheme.typography.labelMedium)
+                                    }
+                                    FilledTonalButton(
+                                        onClick = onExtractAudioFromVideos,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Video→Audio", style = MaterialTheme.typography.labelMedium)
                                     }
                                 }
                             }

@@ -44,6 +44,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val pickVideoFilesLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            viewModel.extractAudioFromVideos(uris)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, true)
@@ -91,6 +99,9 @@ class MainActivity : ComponentActivity() {
                     onPickLocalAudioFiles = { albumName ->
                         pendingLocalAlbumName = albumName
                         pickAudioFilesLauncher.launch(arrayOf("audio/*"))
+                    },
+                    onExtractAudioFromVideos = {
+                        pickVideoFilesLauncher.launch(arrayOf("video/*"))
                     },
                     onSearchQueryChange = viewModel::updateSearchQuery,
                     onToggleLike = viewModel::toggleLike,

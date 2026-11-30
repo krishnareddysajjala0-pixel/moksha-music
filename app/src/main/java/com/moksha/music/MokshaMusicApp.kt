@@ -5,6 +5,7 @@ import com.moksha.music.data.LibraryRepository
 import com.moksha.music.data.LocalAudioRepository
 import com.moksha.music.data.OfflineDownloadManager
 import com.moksha.music.data.R2CatalogRepository
+import com.moksha.music.data.VideoAudioExtractor
 import com.moksha.music.player.AudioCacheManager
 import com.moksha.music.player.AudioEffectsManager
 import okhttp3.OkHttpClient
@@ -33,6 +34,9 @@ class MokshaMusicApp : Application() {
     lateinit var audioEffectsManager: AudioEffectsManager
         private set
 
+    lateinit var videoAudioExtractor: VideoAudioExtractor
+        private set
+
     override fun onCreate() {
         super.onCreate()
         httpClient = OkHttpClient.Builder()
@@ -46,5 +50,6 @@ class MokshaMusicApp : Application() {
         libraryRepository = LibraryRepository(this)
         offlineDownloadManager = OfflineDownloadManager(this, httpClient)
         audioEffectsManager = AudioEffectsManager()
+        videoAudioExtractor = VideoAudioExtractor(this)
     }
 }

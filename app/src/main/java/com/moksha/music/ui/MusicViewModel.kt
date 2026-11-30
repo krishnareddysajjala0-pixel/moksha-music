@@ -391,6 +391,26 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun extractAudioFromVideos(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(statusMessage = "Extracting audio from ${uris.size} video(s)...") }
+            val extractedTracks = app.videoAudioExtractor.extractAudioFromVideos(uris)
+            if (extractedTracks.isEmpty()) {
+                _uiState.update { it.copy(statusMessage = "Could not extract audio from selected video(s).") }
+                return@launch
+            }
+            val updatedAlbum = app.localAudioRepository.saveExtractedTracksAlbum("Extracted Audio", extractedTracks)
+            customLocalAlbums = app.localAudioRepository.loadCustomLocalAlbums()
+            publishAlbums(
+                isDemoData = _uiState.value.isDemoData,
+                errorMessage = _uiState.value.errorMessage,
+                selected = updatedAlbum,
+                statusMessage = "Extracted ${extractedTracks.size} audio track(s) to device storage."
+            )
+        }
+    }
+
     fun clearStatusMessage() {
         _uiState.update { it.copy(statusMessage = null) }
     }

@@ -191,6 +191,33 @@ class LocalAudioRepository(private val context: Context) {
         newAlbum
     }
 
+    suspend fun saveExtractedTracksAlbum(
+        albumName: String,
+        tracks: List<Track>
+    ): Album? = withContext(Dispatchers.IO) {
+        if (tracks.isEmpty()) return@withContext null
+        val cleanName = albumName.trim().ifBlank { "Extracted Audio" }
+        val existing = loadCustomLocalAlbums().toMutableList()
+        val matchIdx = existing.indexOfFirst { it.title.equals(cleanName, ignoreCase = true) }
+        val updatedAlbum = if (matchIdx >= 0) {
+            val prev = existing[matchIdx]
+            prev.copy(tracks = tracks + prev.tracks)
+        } else {
+            Album(
+                id = "extracted-${UUID.randomUUID()}",
+                title = cleanName,
+                artist = "Extracted from Video",
+                year = null,
+                coverUrl = "",
+                tracks = tracks,
+                isLocal = true
+            )
+        }
+        if (matchIdx >= 0) existing[matchIdx] = updatedAlbum else existing.add(0, updatedAlbum)
+        saveCustomAlbums(existing)
+        updatedAlbum
+    }
+
     private fun saveCustomAlbums(albums: List<Album>) {
         val dtos = albums.map { album ->
             AlbumDto(
