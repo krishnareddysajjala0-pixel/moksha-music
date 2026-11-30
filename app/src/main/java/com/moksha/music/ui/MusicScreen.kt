@@ -259,36 +259,34 @@ fun MusicScreen(
                     tonalElevation = 8.dp
                 ) {
                     NavigationBarItem(
-                        selected = state.searchQuery.isBlank(),
-                        onClick = { onSearchQueryChange("") },
+                        selected = state.selectedAlbum?.id != "liked-songs" && state.selectedAlbum?.artist != "Playlist" && state.selectedAlbum?.isLocal != true,
+                        onClick = {
+                            onSearchQueryChange("")
+                            state.albums.firstOrNull()?.let(onSelectAlbum)
+                        },
                         icon = { Icon(Icons.Rounded.Home, contentDescription = "Home") },
                         label = { Text("Home") }
                     )
                     NavigationBarItem(
-                        selected = state.searchQuery.isNotBlank(),
+                        selected = state.selectedAlbum?.id == "liked-songs",
                         onClick = {
-                            if (state.searchQuery.isBlank()) onSearchQueryChange(" ")
+                            onSearchQueryChange("")
+                            state.albums.firstOrNull { it.id == "liked-songs" }?.let(onSelectAlbum)
                         },
-                        icon = { Icon(Icons.Rounded.Search, contentDescription = "Search") },
-                        label = { Text("Search") }
+                        icon = { Icon(Icons.Rounded.Favorite, contentDescription = "Liked") },
+                        label = { Text("Liked") }
                     )
                     NavigationBarItem(
-                        selected = false,
+                        selected = state.selectedAlbum?.artist == "Playlist" || state.selectedAlbum?.isLocal == true,
                         onClick = {
                             onSearchQueryChange("")
                             val lib = state.albums.firstOrNull {
-                                it.id == "liked-songs" || it.artist == "Playlist" || it.isLocal
+                                it.artist == "Playlist" || it.isLocal || it.id == "offline-downloads"
                             }
                             if (lib != null) onSelectAlbum(lib)
                         },
                         icon = { Icon(Icons.Rounded.LibraryMusic, contentDescription = "Library") },
                         label = { Text("Library") }
-                    )
-                    NavigationBarItem(
-                        selected = false,
-                        onClick = { showStorageDialog = true },
-                        icon = { Icon(Icons.Rounded.Storage, contentDescription = "Storage") },
-                        label = { Text("Storage") }
                     )
                 }
             }
