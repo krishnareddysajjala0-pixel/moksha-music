@@ -201,15 +201,20 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 18px; padding: 20px; width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto;
+      border-radius: 18px; padding: 20px; width: 100%; max-width: 440px; max-height: 82vh;
+      display: flex; flex-direction: column; overflow: hidden;
     }
-    .modal h3 { margin-bottom: 12px; }
+    .modal h3 { margin-bottom: 12px; flex-shrink: 0; }
     .modal input[type="text"], .modal textarea {
       width: 100%; padding: 10px 12px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--bg-bottom);
       color: var(--text); margin-bottom: 12px; outline: none; font-family: inherit;
     }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+    .modal-body-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+    .modal-actions {
+      display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;
+      padding-top: 10px; border-top: 1px solid var(--border); flex-shrink: 0;
+    }
     .pl-option {
       display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
       background: var(--surface-2); border-radius: 10px; margin-bottom: 8px; cursor: pointer;
@@ -376,7 +381,7 @@
         <button class="pill-btn" id="opt-lyrics">📖 Lyrics / Notes</button>
       </div>
       <h4 style="margin-bottom:8px;font-size:0.9rem;color:var(--muted);">Add to Playlist</h4>
-      <div id="add-pl-list"></div>
+      <div id="add-pl-list" class="modal-body-scroll"></div>
       <div class="modal-actions">
         <button class="pill-btn" onclick="closeModal('add-pl-modal')">Close</button>
       </div>
@@ -428,7 +433,7 @@
   <div id="queue-modal" class="modal-backdrop">
     <div class="modal">
       <h3>Up Next Queue</h3>
-      <div id="queue-list"></div>
+      <div id="queue-list" class="modal-body-scroll"></div>
       <div class="modal-actions">
         <button class="pill-btn" onclick="closeModal('queue-modal')">Close</button>
       </div>
