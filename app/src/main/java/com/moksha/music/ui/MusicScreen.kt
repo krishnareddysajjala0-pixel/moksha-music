@@ -209,26 +209,39 @@ fun MusicScreen(
                         Icon(
                             Icons.Rounded.Bedtime,
                             contentDescription = "Sleep Timer",
-                            tint = if (sleepActive) GreenOn else MaterialTheme.colorScheme.onBackground
+                            tint = if (sleepActive) GreenOn else Color(0xFF0284C7)
                         )
                     }
                     IconButton(onClick = onToggleTheme) {
                         Icon(
                             imageVector = if (state.isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            contentDescription = "Toggle light/dark mode"
+                            contentDescription = "Toggle light/dark mode",
+                            tint = Color(0xFFD97706)
                         )
                     }
                     IconButton(onClick = {
                         newPlaylistName = ""
                         showCreatePlaylistDialog = true
                     }) {
-                        Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = "Create playlist")
+                        Icon(
+                            Icons.AutoMirrored.Rounded.PlaylistAdd,
+                            contentDescription = "Create playlist",
+                            tint = Color(0xFFDB2777)
+                        )
                     }
                     IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh catalog")
+                        Icon(
+                            Icons.Rounded.Refresh,
+                            contentDescription = "Refresh catalog",
+                            tint = Color(0xFF7C3AED)
+                        )
                     }
                     IconButton(onClick = { showStorageDialog = true }) {
-                        Icon(Icons.Rounded.Storage, contentDescription = "Storage cache")
+                        Icon(
+                            Icons.Rounded.Storage,
+                            contentDescription = "Storage cache",
+                            tint = Color(0xFF0D9488)
+                        )
                     }
                 }
             )
@@ -452,25 +465,40 @@ fun MusicScreen(
                                     modifier = Modifier.align(Alignment.CenterVertically)
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilledTonalButton(
+                                    Button(
                                         onClick = onScanDeviceAudio,
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color(0xFF4F46E5),
+                                            contentColor = Color.White
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        shape = RoundedCornerShape(999.dp)
                                     ) {
                                         Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(4.dp))
                                         Text("Scan", style = MaterialTheme.typography.labelMedium)
                                     }
-                                    FilledTonalButton(
+                                    Button(
                                         onClick = { showNewLocalAlbumDialog = true },
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color(0xFFEA580C),
+                                            contentColor = Color.White
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        shape = RoundedCornerShape(999.dp)
                                     ) {
                                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(4.dp))
                                         Text("Local", style = MaterialTheme.typography.labelMedium)
                                     }
-                                    FilledTonalButton(
+                                    Button(
                                         onClick = onExtractAudioFromVideos,
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color(0xFF7C3AED),
+                                            contentColor = Color.White
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        shape = RoundedCornerShape(999.dp)
                                     ) {
                                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(4.dp))
@@ -558,11 +586,11 @@ fun MusicScreen(
                                                         Spacer(Modifier.width(4.dp))
                                                         Text("Play", style = MaterialTheme.typography.labelMedium)
                                                     }
-                                                    FilledTonalButton(
+                                                    Button(
                                                         onClick = { onPlayShuffled(selectedAlbum) },
-                                                        colors = ButtonDefaults.filledTonalButtonColors(
-                                                            containerColor = Color(0xFF06B6D4).copy(alpha = 0.2f),
-                                                            contentColor = Color(0xFF22D3EE)
+                                                        colors = ButtonDefaults.buttonColors(
+                                                            containerColor = Color(0xFF0891B2),
+                                                            contentColor = Color.White
                                                         ),
                                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                                                         shape = RoundedCornerShape(999.dp)
@@ -572,11 +600,11 @@ fun MusicScreen(
                                                         Text("Shuffle", style = MaterialTheme.typography.labelMedium)
                                                     }
                                                     if (selectedAlbum.tracks.any { it.audioUrl.startsWith("http") }) {
-                                                        FilledTonalButton(
+                                                        Button(
                                                             onClick = { onDownloadAlbum(selectedAlbum) },
-                                                            colors = ButtonDefaults.filledTonalButtonColors(
-                                                                containerColor = Color(0xFFF59E0B).copy(alpha = 0.2f),
-                                                                contentColor = Color(0xFFFBBF24)
+                                                            colors = ButtonDefaults.buttonColors(
+                                                                containerColor = Color(0xFFD97706),
+                                                                contentColor = Color.White
                                                             ),
                                                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                                                             shape = RoundedCornerShape(999.dp)
