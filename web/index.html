@@ -47,7 +47,7 @@
       background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
-      padding-bottom: calc(220px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(270px + env(safe-area-inset-bottom, 0px));
       transition: background 0.2s, color 0.2s;
     }
     header {
@@ -172,6 +172,15 @@
     }
     .player-row-1 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .player-row-2 { display: flex; align-items: center; justify-content: space-evenly; gap: 10px; padding-top: 2px; }
+    .player-row-3 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .action-tile-btn {
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      color: var(--text); border-radius: 12px; padding: 7px 6px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 0.76rem; font-weight: 600; transition: background 0.15s;
+    }
+    .action-tile-btn svg { width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+    .action-tile-btn:hover { background: rgba(255,255,255,0.14); border-color: var(--primary); color: var(--primary); }
     .now-playing { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
     .now-playing img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
     .now-title { font-weight: 700; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -295,17 +304,9 @@
             <div id="now-artist" class="now-artist">—</div>
           </div>
         </div>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <button class="icon-btn" id="lyrics-btn" title="Lyrics / Notes">
-            <svg viewBox="0 0 24 24"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM8 6h8v2H8V6zm0 4h8v2H8v-2zm0 4h5v2H8v-2z"/></svg>
-          </button>
-          <button class="icon-btn" id="queue-btn" title="Up Next Queue">
-            <svg viewBox="0 0 24 24"><path d="M3 6h14v2H3V6zm0 5h14v2H3v-2zm0 5h10v2H3v-2zm15-1v6l5-3-5-3z"/></svg>
-          </button>
-          <button class="icon-btn state-off" id="now-like-btn" title="Like">
-            <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-          </button>
-        </div>
+        <button class="icon-btn state-off" id="now-like-btn" title="Like">
+          <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </button>
       </div>
 
       <div class="player-row-2">
@@ -323,6 +324,25 @@
         </button>
         <button class="icon-btn state-off" id="repeat-btn" title="Repeat">
           <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+        </button>
+      </div>
+
+      <div class="player-row-3">
+        <button class="action-tile-btn" id="bar-eq-btn" title="Equalizer & Speed">
+          <svg viewBox="0 0 24 24"><path d="M10 20h4V4h-4v16zm-6 0h4v-8H4v8zM16 9v11h4V9h-4z"/></svg>
+          <span>EQ</span>
+        </button>
+        <button class="action-tile-btn" id="bar-sleep-btn" title="Sleep Timer">
+          <svg viewBox="0 0 24 24"><path d="M12.34 2.02C6.59 1.82 2 6.42 2 12c0 5.52 4.48 10 10 10 3.71 0 6.93-2.02 8.66-5.02-7.51-.25-12.09-8.43-8.32-14.96z"/></svg>
+          <span>Sleep</span>
+        </button>
+        <button class="action-tile-btn" id="lyrics-btn" title="Lyrics / Notes">
+          <svg viewBox="0 0 24 24"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM8 6h8v2H8V6zm0 4h8v2H8v-2zm0 4h5v2H8v-2z"/></svg>
+          <span>Lyrics</span>
+        </button>
+        <button class="action-tile-btn" id="queue-btn" title="Up Next Queue">
+          <svg viewBox="0 0 24 24"><path d="M3 6h14v2H3V6zm0 5h14v2H3v-2zm0 5h10v2H3v-2zm15-1v6l5-3-5-3z"/></svg>
+          <span>Queue</span>
         </button>
       </div>
 
@@ -1021,6 +1041,8 @@
     document.getElementById("queue-btn").onclick = () => { renderQueueModal(); openModal("queue-modal"); };
     document.getElementById("sleep-btn").onclick = () => openModal("sleep-modal");
     document.getElementById("eq-btn").onclick = () => openModal("eq-modal");
+    document.getElementById("bar-sleep-btn").onclick = () => openModal("sleep-modal");
+    document.getElementById("bar-eq-btn").onclick = () => openModal("eq-modal");
     document.getElementById("storage-btn").onclick = () => { renderStorageModal(); openModal("storage-modal"); };
 
     function renderStorageModal() {

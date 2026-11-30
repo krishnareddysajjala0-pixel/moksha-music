@@ -253,7 +253,10 @@ fun MusicScreen(
                         onSkipNext = onSkipNext,
                         onSkipPrevious = onSkipPrevious,
                         onSeekTo = onSeekTo,
-                        onOpenQueue = { showQueueDialog = true }
+                        onOpenQueue = { showQueueDialog = true },
+                        onOpenEq = { showEqDialog = true },
+                        onOpenSleepTimer = { showSleepTimerDialog = true },
+                        onOpenLyrics = { state.currentTrack?.let { lyricsDialogTrack = it } }
                     )
                 }
                 NavigationBar(
@@ -1418,7 +1421,10 @@ private fun NowPlayingBar(
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
     onSeekTo: (Long) -> Unit,
-    onOpenQueue: () -> Unit
+    onOpenQueue: () -> Unit,
+    onOpenEq: () -> Unit,
+    onOpenSleepTimer: () -> Unit,
+    onOpenLyrics: () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -1536,6 +1542,45 @@ private fun NowPlayingBar(
                                 modifier = Modifier.size(22.dp)
                             )
                         }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    FilledTonalButton(
+                        onClick = onOpenEq,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("EQ", style = MaterialTheme.typography.labelSmall)
+                    }
+                    FilledTonalButton(
+                        onClick = onOpenSleepTimer,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Icon(Icons.Rounded.Bedtime, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Sleep", style = MaterialTheme.typography.labelSmall)
+                    }
+                    FilledTonalButton(
+                        onClick = onOpenLyrics,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Icon(Icons.Rounded.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Lyrics", style = MaterialTheme.typography.labelSmall)
+                    }
+                    FilledTonalButton(
+                        onClick = onOpenQueue,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Queue", style = MaterialTheme.typography.labelSmall)
                     }
                 }
 
