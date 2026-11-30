@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -171,6 +172,7 @@ fun MusicScreen(
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var showEqDialog by remember { mutableStateOf(false) }
     var showQueueDialog by remember { mutableStateOf(false) }
+    var showRecentDialog by remember { mutableStateOf(false) }
     var lyricsDialogTrack by remember { mutableStateOf<Track?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -266,6 +268,12 @@ fun MusicScreen(
                         },
                         icon = { Icon(Icons.Rounded.Home, contentDescription = "Home") },
                         label = { Text("Home") }
+                    )
+                    NavigationBarItem(
+                        selected = showRecentDialog,
+                        onClick = { showRecentDialog = true },
+                        icon = { Icon(Icons.Rounded.History, contentDescription = "Recent") },
+                        label = { Text("Recent") }
                     )
                     NavigationBarItem(
                         selected = state.selectedAlbum?.id == "liked-songs",
@@ -421,50 +429,6 @@ fun MusicScreen(
                                         modifier = Modifier.padding(12.dp)
                                     )
                                 }
-                            }
-                        }
-
-                        if (state.recentlyPlayed.isNotEmpty()) {
-                            item {
-                                Text(
-                                    text = "Recently Played",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                                )
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    items(state.recentlyPlayed, key = { "recent_${it.id}" }) { track ->
-                                        Card(
-                                            modifier = Modifier
-                                                .width(128.dp)
-                                                .clickable { onPlaySingleTrack(track) },
-                                            shape = RoundedCornerShape(14.dp),
-                                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                                        ) {
-                                            Column(modifier = Modifier.padding(8.dp)) {
-                                                CoverArt(
-                                                    url = track.coverUrl,
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(84.dp)
-                                                        .clip(RoundedCornerShape(8.dp))
-                                                )
-                                                Spacer(Modifier.height(6.dp))
-                                                Text(
-                                                    text = track.title,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                                Spacer(Modifier.height(8.dp))
                             }
                         }
 
@@ -827,6 +791,47 @@ fun MusicScreen(
             onJumpToIndex = onJumpToQueueIndex,
             onRemoveAt = onRemoveFromQueue,
             onDismiss = { showQueueDialog = false }
+        )
+    }
+
+    if (showRecentDialog) {
+        AlertDialog(
+            onDismissRequest = { showRecentDialog = false },
+            title = { Text("Recently Played (${state.recentlyPlayed.size})") },
+            text = {
+                if (state.recentlyPlayed.isEmpty()) {
+                    Text("No recently played songs yet.")
+                } else {
+                    LazyColumn(modifier = Modifier.height(300.dp)) {
+                        itemsIndexed(state.recentlyPlayed, key = { _, t -> "recent_dlg_${t.id}" }) { idx, t ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        onPlaySingleTrack(t)
+                                        showRecentDialog = false
+                                    }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "${idx + 1}.",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.width(26.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                                    Text(t.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                }
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = GreenOn)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRecentDialog = false }) { Text("Close") }
+            }
         )
     }
 

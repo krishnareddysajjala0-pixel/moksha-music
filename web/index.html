@@ -264,11 +264,6 @@
   <main>
     <div id="sleep-banner" class="sleep-banner" style="display:none;"></div>
 
-    <div id="recent-section" style="display:none;">
-      <div class="section-header"><h2>Recently Played</h2></div>
-      <div id="recent-row" class="album-row"></div>
-    </div>
-
     <div class="section-header" id="albums-header"><h2>Albums & Playlists</h2></div>
     <div id="album-row" class="album-row"></div>
 
@@ -343,6 +338,10 @@
     <button class="nav-btn active" id="nav-home">
       <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
       <span>Home</span>
+    </button>
+    <button class="nav-btn" id="nav-recent">
+      <svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
+      <span>Recent</span>
     </button>
     <button class="nav-btn" id="nav-liked">
       <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
@@ -425,6 +424,17 @@
     </div>
   </div>
 
+  <!-- Recently Played Modal -->
+  <div id="recent-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Recently Played</h3>
+      <div id="recent-list" class="modal-body-scroll"></div>
+      <div class="modal-actions">
+        <button class="pill-btn" onclick="closeModal('recent-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Queue Modal -->
   <div id="queue-modal" class="modal-backdrop">
     <div class="modal">
@@ -477,7 +487,6 @@
 
     const audio = document.getElementById("audio");
     const albumRowEl = document.getElementById("album-row");
-    const recentRowEl = document.getElementById("recent-row");
     const tracksEl = document.getElementById("tracks");
     const statusEl = document.getElementById("status");
     const searchEl = document.getElementById("search");
@@ -674,28 +683,6 @@
     }
 
     function render() {
-      // Recently Played
-      const recentSec = document.getElementById("recent-section");
-      if (library.recentlyPlayed.length) {
-        recentSec.style.display = "block";
-        recentRowEl.innerHTML = "";
-        library.recentlyPlayed.forEach(t => {
-          const card = document.createElement("div");
-          card.className = "album-card recent";
-          card.innerHTML = `
-            ${t.coverUrl ? `<img src="${t.coverUrl}" alt="" />` : `<div class="cover-placeholder">♫</div>`}
-            <div class="album-title">${t.title}</div>
-          `;
-          card.onclick = () => {
-            activeQueue = [t];
-            playQueueIndex(0);
-          };
-          recentRowEl.appendChild(card);
-        });
-      } else {
-        recentSec.style.display = "none";
-      }
-
       const albums = getAllAlbums();
       if (!albums.find(a => a.id === selectedAlbumId)) selectedAlbumId = albums[0]?.id || null;
       const selected = albums.find(a => a.id === selectedAlbumId);
@@ -743,7 +730,6 @@
 
       const q = searchEl.value.trim().toLowerCase();
       const isSearching = q.length > 0;
-      document.getElementById("recent-section").style.display = isSearching ? "none" : (library.recentlyPlayed.length ? "block" : "none");
       document.getElementById("albums-header").style.display = isSearching ? "none" : "flex";
       albumRowEl.style.display = isSearching ? "none" : "flex";
       heroEl.style.display = (isSearching || !selected) ? "none" : "flex";
@@ -1125,6 +1111,25 @@
       searchEl.value = "";
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    document.getElementById("nav-recent").onclick = () => {
+      setActiveNav("nav-recent");
+      const list = document.getElementById("recent-list");
+      list.innerHTML = library.recentlyPlayed.length
+        ? ""
+        : `<p style="color:var(--muted);">No recently played songs yet.</p>`;
+      library.recentlyPlayed.forEach((t, idx) => {
+        const div = document.createElement("div");
+        div.className = "pl-option";
+        div.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx + 1}. ${t.title}</span><span style="color:var(--primary);">▶</span>`;
+        div.onclick = () => {
+          activeQueue = [t];
+          playQueueIndex(0);
+          closeModal("recent-modal");
+        };
+        list.appendChild(div);
+      });
+      openModal("recent-modal");
     };
     document.getElementById("nav-liked").onclick = () => {
       setActiveNav("nav-liked");
