@@ -544,6 +544,10 @@ fun MusicScreen(
                                                 ) {
                                                     Button(
                                                         onClick = { onPlayTrack(selectedAlbum, 0) },
+                                                        colors = ButtonDefaults.buttonColors(
+                                                            containerColor = Color(0xFF6366F1),
+                                                            contentColor = Color.White
+                                                        ),
                                                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
                                                         shape = RoundedCornerShape(999.dp)
                                                     ) {
@@ -553,6 +557,10 @@ fun MusicScreen(
                                                     }
                                                     FilledTonalButton(
                                                         onClick = { onPlayShuffled(selectedAlbum) },
+                                                        colors = ButtonDefaults.filledTonalButtonColors(
+                                                            containerColor = Color(0xFF06B6D4).copy(alpha = 0.2f),
+                                                            contentColor = Color(0xFF22D3EE)
+                                                        ),
                                                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                                                         shape = RoundedCornerShape(999.dp)
                                                     ) {
@@ -563,6 +571,10 @@ fun MusicScreen(
                                                     if (selectedAlbum.tracks.any { it.audioUrl.startsWith("http") }) {
                                                         FilledTonalButton(
                                                             onClick = { onDownloadAlbum(selectedAlbum) },
+                                                            colors = ButtonDefaults.filledTonalButtonColors(
+                                                                containerColor = Color(0xFFF59E0B).copy(alpha = 0.2f),
+                                                                contentColor = Color(0xFFFBBF24)
+                                                            ),
                                                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                                                             shape = RoundedCornerShape(999.dp)
                                                         ) {
@@ -1551,6 +1563,10 @@ private fun NowPlayingBar(
                 ) {
                     FilledTonalButton(
                         onClick = onOpenEq,
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = Color(0xFFA78BFA).copy(alpha = 0.18f),
+                            contentColor = Color(0xFFA78BFA)
+                        ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1559,6 +1575,10 @@ private fun NowPlayingBar(
                     }
                     FilledTonalButton(
                         onClick = onOpenSleepTimer,
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = Color(0xFF38BDF8).copy(alpha = 0.18f),
+                            contentColor = Color(0xFF38BDF8)
+                        ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Icon(Icons.Rounded.Bedtime, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1567,6 +1587,10 @@ private fun NowPlayingBar(
                     }
                     FilledTonalButton(
                         onClick = onOpenLyrics,
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = Color(0xFFFBBF24).copy(alpha = 0.18f),
+                            contentColor = Color(0xFFFBBF24)
+                        ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Icon(Icons.Rounded.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1575,6 +1599,10 @@ private fun NowPlayingBar(
                     }
                     FilledTonalButton(
                         onClick = onOpenQueue,
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = Color(0xFFF472B6).copy(alpha = 0.18f),
+                            contentColor = Color(0xFFF472B6)
+                        ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, modifier = Modifier.size(16.dp))

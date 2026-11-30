@@ -177,10 +177,17 @@
       background: rgba(255,255,255,0.06); border: 1px solid var(--border);
       color: var(--text); border-radius: 12px; padding: 7px 6px; cursor: pointer;
       display: flex; align-items: center; justify-content: center; gap: 6px;
-      font-size: 0.76rem; font-weight: 600; transition: background 0.15s;
+      font-size: 0.76rem; font-weight: 600; transition: background 0.15s, border-color 0.15s;
     }
     .action-tile-btn svg { width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
-    .action-tile-btn:hover { background: rgba(255,255,255,0.14); border-color: var(--primary); color: var(--primary); }
+    .action-tile-btn.eq-btn { color: #a78bfa; border-color: rgba(167, 139, 250, 0.35); background: rgba(167, 139, 250, 0.12); }
+    .action-tile-btn.sleep-btn { color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.12); }
+    .action-tile-btn.lyrics-btn { color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.12); }
+    .action-tile-btn.queue-btn { color: #f472b6; border-color: rgba(244, 114, 182, 0.35); background: rgba(244, 114, 182, 0.12); }
+    .action-tile-btn.active { color: var(--green) !important; border-color: var(--green) !important; background: rgba(29, 185, 84, 0.2) !important; }
+    .pill-btn.hero-play { background: #6366f1; border-color: transparent; color: #fff; }
+    .pill-btn.hero-shuffle { background: rgba(6, 182, 212, 0.18); border-color: rgba(6, 182, 212, 0.45); color: #22d3ee; }
+    .pill-btn.hero-offline { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; }
     .now-playing { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
     .now-playing img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
     .now-title { font-weight: 700; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -282,9 +289,9 @@
         <h3 id="hero-title">—</h3>
         <p id="hero-meta">—</p>
         <div class="hero-btns">
-          <button class="pill-btn primary" id="hero-play-btn">▶ Play</button>
-          <button class="pill-btn" id="hero-shuffle-btn">🔀 Shuffle</button>
-          <button class="pill-btn" id="hero-offline-btn">⬇ Save Offline</button>
+          <button class="pill-btn hero-play" id="hero-play-btn">▶ Play</button>
+          <button class="pill-btn hero-shuffle" id="hero-shuffle-btn">🔀 Shuffle</button>
+          <button class="pill-btn hero-offline" id="hero-offline-btn">⬇ Save Offline</button>
           <button class="pill-btn danger" id="hero-delete-pl-btn" style="display:none;">Delete Playlist</button>
         </div>
       </div>
@@ -328,19 +335,19 @@
       </div>
 
       <div class="player-row-3">
-        <button class="action-tile-btn" id="bar-eq-btn" title="Equalizer & Speed">
+        <button class="action-tile-btn eq-btn" id="bar-eq-btn" title="Equalizer & Speed">
           <svg viewBox="0 0 24 24"><path d="M10 20h4V4h-4v16zm-6 0h4v-8H4v8zM16 9v11h4V9h-4z"/></svg>
           <span>EQ</span>
         </button>
-        <button class="action-tile-btn" id="bar-sleep-btn" title="Sleep Timer">
+        <button class="action-tile-btn sleep-btn" id="bar-sleep-btn" title="Sleep Timer">
           <svg viewBox="0 0 24 24"><path d="M12.34 2.02C6.59 1.82 2 6.42 2 12c0 5.52 4.48 10 10 10 3.71 0 6.93-2.02 8.66-5.02-7.51-.25-12.09-8.43-8.32-14.96z"/></svg>
           <span>Sleep</span>
         </button>
-        <button class="action-tile-btn" id="lyrics-btn" title="Lyrics / Notes">
+        <button class="action-tile-btn lyrics-btn" id="lyrics-btn" title="Lyrics / Notes">
           <svg viewBox="0 0 24 24"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM8 6h8v2H8V6zm0 4h8v2H8v-2zm0 4h5v2H8v-2z"/></svg>
           <span>Lyrics</span>
         </button>
-        <button class="action-tile-btn" id="queue-btn" title="Up Next Queue">
+        <button class="action-tile-btn queue-btn" id="queue-btn" title="Up Next Queue">
           <svg viewBox="0 0 24 24"><path d="M3 6h14v2H3V6zm0 5h14v2H3v-2zm0 5h10v2H3v-2zm15-1v6l5-3-5-3z"/></svg>
           <span>Queue</span>
         </button>
