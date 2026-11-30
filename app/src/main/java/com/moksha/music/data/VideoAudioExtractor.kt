@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 import java.util.UUID
 
 /**
- * Extracts the audio track from a local device video URI (`video/*`) into an `.m4a` file
+ * Extracts the audio track from a local device video URI into an `.m4a` file
  * using Android's native MediaExtractor + MediaMuxer (no external native libs needed).
  */
 class VideoAudioExtractor(private val context: Context) {
