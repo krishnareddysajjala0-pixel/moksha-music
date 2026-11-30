@@ -43,7 +43,9 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.MoreVert
@@ -72,6 +74,8 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -227,27 +231,66 @@ fun MusicScreen(
             )
         },
         bottomBar = {
-            if (state.currentTitle.isNotBlank()) {
-                NowPlayingBar(
-                    title = state.currentTitle,
-                    artist = state.currentArtist,
-                    coverUrl = state.currentCoverUrl,
-                    isPlaying = state.isPlaying,
-                    isLiked = state.currentTrackId != null && state.likedTrackIds.contains(state.currentTrackId),
-                    shuffleEnabled = state.shuffleEnabled,
-                    repeatMode = state.repeatMode,
-                    positionMs = state.positionMs,
-                    durationMs = state.durationMs,
-                    onExpand = { showExpandedPlayer = true },
-                    onToggleLike = { state.currentTrack?.let(onToggleLike) },
-                    onTogglePlayPause = onTogglePlayPause,
-                    onToggleShuffle = onToggleShuffle,
-                    onCycleRepeatMode = onCycleRepeatMode,
-                    onSkipNext = onSkipNext,
-                    onSkipPrevious = onSkipPrevious,
-                    onSeekTo = onSeekTo,
-                    onOpenQueue = { showQueueDialog = true }
-                )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (state.currentTitle.isNotBlank()) {
+                    NowPlayingBar(
+                        title = state.currentTitle,
+                        artist = state.currentArtist,
+                        coverUrl = state.currentCoverUrl,
+                        isPlaying = state.isPlaying,
+                        isLiked = state.currentTrackId != null && state.likedTrackIds.contains(state.currentTrackId),
+                        shuffleEnabled = state.shuffleEnabled,
+                        repeatMode = state.repeatMode,
+                        positionMs = state.positionMs,
+                        durationMs = state.durationMs,
+                        onExpand = { showExpandedPlayer = true },
+                        onToggleLike = { state.currentTrack?.let(onToggleLike) },
+                        onTogglePlayPause = onTogglePlayPause,
+                        onToggleShuffle = onToggleShuffle,
+                        onCycleRepeatMode = onCycleRepeatMode,
+                        onSkipNext = onSkipNext,
+                        onSkipPrevious = onSkipPrevious,
+                        onSeekTo = onSeekTo,
+                        onOpenQueue = { showQueueDialog = true }
+                    )
+                }
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 8.dp
+                ) {
+                    NavigationBarItem(
+                        selected = state.searchQuery.isBlank(),
+                        onClick = { onSearchQueryChange("") },
+                        icon = { Icon(Icons.Rounded.Home, contentDescription = "Home") },
+                        label = { Text("Home") }
+                    )
+                    NavigationBarItem(
+                        selected = state.searchQuery.isNotBlank(),
+                        onClick = {
+                            if (state.searchQuery.isBlank()) onSearchQueryChange(" ")
+                        },
+                        icon = { Icon(Icons.Rounded.Search, contentDescription = "Search") },
+                        label = { Text("Search") }
+                    )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = {
+                            onSearchQueryChange("")
+                            val lib = state.albums.firstOrNull {
+                                it.id == "liked-songs" || it.artist == "Playlist" || it.isLocal
+                            }
+                            if (lib != null) onSelectAlbum(lib)
+                        },
+                        icon = { Icon(Icons.Rounded.LibraryMusic, contentDescription = "Library") },
+                        label = { Text("Library") }
+                    )
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = { showStorageDialog = true },
+                        icon = { Icon(Icons.Rounded.Storage, contentDescription = "Storage") },
+                        label = { Text("Storage") }
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -1407,14 +1450,14 @@ private fun NowPlayingBar(
                         url = coverUrl,
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(8.dp))
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = title,
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1427,77 +1470,79 @@ private fun NowPlayingBar(
                         )
                     }
                     IconButton(onClick = onOpenQueue) {
-                        Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = "Queue", modifier = Modifier.size(20.dp))
+                        Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = "Queue", modifier = Modifier.size(22.dp))
                     }
                     IconButton(onClick = onToggleLike) {
                         Icon(
                             imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                             contentDescription = "Like",
                             tint = if (isLiked) GreenOn else RedOff,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
-                    Surface(
-                        shape = CircleShape,
-                        color = if (isPlaying) GreenOn else RedOff
-                    ) {
-                        IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(38.dp)) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                contentDescription = if (isPlaying) "Pause" else "Play",
-                                tint = Color.White
-                            )
-                        }
-                    }
                 }
+
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     Surface(
                         shape = CircleShape,
                         color = if (shuffleEnabled) GreenOn.copy(alpha = 0.2f) else RedOff.copy(alpha = 0.16f)
                     ) {
-                        IconButton(onClick = onToggleShuffle, modifier = Modifier.size(34.dp)) {
+                        IconButton(onClick = onToggleShuffle, modifier = Modifier.size(42.dp)) {
                             Icon(
                                 imageVector = Icons.Rounded.Shuffle,
                                 contentDescription = "Shuffle",
                                 tint = if (shuffleEnabled) GreenOn else RedOff,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     }
-                    IconButton(onClick = onSkipPrevious) {
-                        Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous")
+                    IconButton(onClick = onSkipPrevious, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", modifier = Modifier.size(28.dp))
                     }
-                    if (durationMs > 0L) {
-                        Slider(
-                            value = positionMs.coerceIn(0L, durationMs).toFloat(),
-                            onValueChange = { onSeekTo(it.toLong()) },
-                            valueRange = 0f..durationMs.toFloat(),
-                            modifier = Modifier.weight(1f)
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.weight(1f))
+                    Surface(
+                        shape = CircleShape,
+                        color = if (isPlaying) GreenOn else RedOff
+                    ) {
+                        IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(50.dp)) {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = Color.Black,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
                     }
-                    IconButton(onClick = onSkipNext) {
-                        Icon(Icons.Rounded.SkipNext, contentDescription = "Next")
+                    IconButton(onClick = onSkipNext, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Rounded.SkipNext, contentDescription = "Next", modifier = Modifier.size(28.dp))
                     }
                     Surface(
                         shape = CircleShape,
                         color = if (repeatMode != Player.REPEAT_MODE_OFF) GreenOn.copy(alpha = 0.2f) else RedOff.copy(alpha = 0.16f)
                     ) {
-                        IconButton(onClick = onCycleRepeatMode, modifier = Modifier.size(34.dp)) {
+                        IconButton(onClick = onCycleRepeatMode, modifier = Modifier.size(42.dp)) {
                             Icon(
                                 imageVector = if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                                 contentDescription = "Repeat",
                                 tint = if (repeatMode != Player.REPEAT_MODE_OFF) GreenOn else RedOff,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     }
+                }
+
+                if (durationMs > 0L) {
+                    Slider(
+                        value = positionMs.coerceIn(0L, durationMs).toFloat(),
+                        onValueChange = { onSeekTo(it.toLong()) },
+                        valueRange = 0f..durationMs.toFloat(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
