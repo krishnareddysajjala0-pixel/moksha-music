@@ -173,6 +173,7 @@ fun MusicScreen(
     var showEqDialog by remember { mutableStateOf(false) }
     var showQueueDialog by remember { mutableStateOf(false) }
     var showRecentDialog by remember { mutableStateOf(false) }
+    var showSearchBar by remember { mutableStateOf(false) }
     var lyricsDialogTrack by remember { mutableStateOf<Track?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -264,8 +265,9 @@ fun MusicScreen(
                     tonalElevation = 8.dp
                 ) {
                     NavigationBarItem(
-                        selected = state.searchQuery.isBlank() && !showRecentDialog && !showSleepTimerDialog && !showStorageDialog,
+                        selected = !showSearchBar && !showRecentDialog && !showSleepTimerDialog && !showStorageDialog,
                         onClick = {
+                            showSearchBar = false
                             onSearchQueryChange("")
                             state.albums.firstOrNull()?.let(onSelectAlbum)
                         },
@@ -279,10 +281,8 @@ fun MusicScreen(
                         label = { Text("Recent") }
                     )
                     NavigationBarItem(
-                        selected = state.searchQuery.isNotBlank(),
-                        onClick = {
-                            if (state.searchQuery.isBlank()) onSearchQueryChange(" ")
-                        },
+                        selected = showSearchBar,
+                        onClick = { showSearchBar = !showSearchBar },
                         icon = { Icon(Icons.Rounded.Search, contentDescription = "Search") },
                         label = { Text("Search") }
                     )
@@ -319,24 +319,27 @@ fun MusicScreen(
                     .padding(innerPadding)
                     .imePadding()
             ) {
-                OutlinedTextField(
-                    value = state.searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    placeholder = { Text("Search all songs & albums...") },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (state.searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { onSearchQueryChange("") }) {
-                                Icon(Icons.Rounded.Clear, contentDescription = "Clear search")
+                if (showSearchBar || state.searchQuery.isNotEmpty()) {
+                    OutlinedTextField(
+                        value = state.searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        placeholder = { Text("Search all songs & albums...") },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        trailingIcon = {
+                            IconButton(onClick = {
+                                onSearchQueryChange("")
+                                showSearchBar = false
+                            }) {
+                                Icon(Icons.Rounded.Clear, contentDescription = "Close search")
                             }
-                        }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(999.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),

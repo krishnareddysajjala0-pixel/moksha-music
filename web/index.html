@@ -260,7 +260,7 @@
       <h1>Moksha Music</h1>
     </div>
     <div class="header-actions">
-      <input id="search" class="search-box" type="search" placeholder="Search songs..." />
+      <input id="search" class="search-box" type="search" placeholder="Search songs..." style="display:none;" />
       <button class="pill-btn" id="sleep-btn" title="Sleep Timer">🌙 Sleep</button>
       <button class="pill-btn" id="eq-btn" title="Equalizer & Speed">🎛️ EQ</button>
       <button class="pill-btn" id="storage-btn" title="Offline Storage">💾 Storage</button>
@@ -1142,11 +1142,13 @@
     document.getElementById("nav-home").onclick = () => {
       setActiveNav("nav-home");
       searchEl.value = "";
+      searchEl.style.display = "none";
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
     document.getElementById("nav-recent").onclick = () => {
       setActiveNav("nav-recent");
+      searchEl.style.display = "none";
       const list = document.getElementById("recent-list");
       list.innerHTML = library.recentlyPlayed.length
         ? ""
@@ -1166,6 +1168,7 @@
     };
     document.getElementById("nav-search").onclick = () => {
       setActiveNav("nav-search");
+      searchEl.style.display = "inline-block";
       window.scrollTo({ top: 0, behavior: "smooth" });
       searchEl.focus();
     };
