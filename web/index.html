@@ -111,11 +111,16 @@
     .album-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
     .hero-card {
       margin: 16px 0; padding: 16px; border-radius: 18px;
-      background: linear-gradient(90deg, rgba(157,123,255,0.18), var(--surface));
-      border: 1px solid rgba(157, 123, 255, 0.3);
+      background: radial-gradient(circle at 12% 50%, rgba(29,185,84,0.22), transparent 55%),
+                  linear-gradient(120deg, rgba(99,102,241,0.16), var(--surface));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
       display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
     }
-    .hero-cover { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; background: var(--surface-2); flex-shrink: 0; }
+    .hero-cover {
+      width: 76px; height: 76px; border-radius: 12px; object-fit: cover; background: var(--surface-2);
+      flex-shrink: 0; box-shadow: 0 8px 22px rgba(29, 185, 84, 0.25);
+    }
     .hero-info { flex: 1; min-width: 180px; }
     .hero-info h3 { font-size: 1.18rem; font-weight: 700; }
     .hero-info p { color: var(--muted); font-size: 0.85rem; margin-top: 3px; }
@@ -227,6 +232,43 @@
     .nav-btn.nav-sleep { color: #0ea5e9; }
     .nav-btn.nav-storage { color: #14b8a6; }
     .nav-btn.active { color: var(--primary) !important; background: rgba(29, 185, 84, 0.14); }
+
+    /* Live Animated Equalizer Bars */
+    .eq-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+    .eq-bars span {
+      width: 3px; background: var(--green); border-radius: 2px;
+      animation: eq-bounce 0.8s ease-in-out infinite alternate;
+    }
+    .eq-bars span:nth-child(2) { animation-delay: 0.2s; }
+    .eq-bars span:nth-child(3) { animation-delay: 0.4s; }
+    .eq-bars.paused span { animation-play-state: paused; height: 4px !important; }
+    @keyframes eq-bounce { 0% { height: 4px; } 100% { height: 14px; } }
+
+    /* Toast Notification */
+    .toast-pill {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%) translateY(-16px);
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--primary);
+      padding: 8px 18px; border-radius: 999px; font-size: 0.84rem; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35); z-index: 80;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+    }
+    .toast-pill.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Full-Screen Expanded Player */
+    .expanded-player {
+      position: fixed; inset: 0; z-index: 60;
+      background: radial-gradient(circle at 50% 22%, rgba(29,185,84,0.22), var(--bg-bottom) 65%);
+      display: none; flex-direction: column; justify-content: space-between;
+      padding: 20px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+    .expanded-player.open { display: flex; }
+    .exp-top { display: flex; align-items: center; justify-content: space-between; }
+    .exp-art-wrap { display: flex; justify-content: center; align-items: center; flex: 1; padding: 16px 0; }
+    .exp-art {
+      width: min(290px, 72vw); height: min(290px, 72vw); border-radius: 20px; object-fit: cover;
+      background: var(--surface-2); box-shadow: 0 18px 48px rgba(29, 185, 84, 0.25), 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .exp-controls { max-width: 520px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.68); backdrop-filter: blur(6px);
@@ -401,6 +443,48 @@
       <span>Storage</span>
     </button>
   </nav>
+
+  <div id="toast" class="toast-pill"></div>
+
+  <!-- Full-Screen Expanded Now Playing -->
+  <div id="expanded-player" class="expanded-player">
+    <div class="exp-top">
+      <button class="icon-btn" id="exp-close-btn" title="Collapse">
+        <svg viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+      </button>
+      <span style="font-weight:700;font-size:0.95rem;">Now Playing</span>
+      <button class="icon-btn state-off" id="exp-like-btn" title="Like">
+        <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      </button>
+    </div>
+    <div class="exp-art-wrap">
+      <img id="exp-cover" class="exp-art" alt="Album Cover" />
+    </div>
+    <div class="exp-controls">
+      <div>
+        <div id="exp-title" style="font-size:1.3rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">—</div>
+        <div id="exp-artist" style="color:var(--muted);font-size:0.9rem;margin-top:2px;">—</div>
+      </div>
+      <div class="seek-row">
+        <span id="exp-cur-time">0:00</span>
+        <input id="exp-seek" type="range" min="0" max="100" value="0" />
+        <span id="exp-tot-time">0:00</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-evenly;">
+        <button class="icon-btn state-off" id="exp-shuffle-btn"><svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg></button>
+        <button class="icon-btn" id="exp-prev-btn"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
+        <button class="play-circle-btn play-off" id="exp-play-btn" style="width:64px;height:64px;"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+        <button class="icon-btn" id="exp-next-btn"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+        <button class="icon-btn state-off" id="exp-repeat-btn"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
+      </div>
+      <div class="player-row-3">
+        <button class="action-tile-btn eq-btn" onclick="openModal('eq-modal')"><span>EQ</span></button>
+        <button class="action-tile-btn sleep-btn" onclick="openModal('sleep-modal')"><span>Sleep</span></button>
+        <button class="action-tile-btn lyrics-btn" onclick="openLyricsModal(currentTrack)"><span>Lyrics</span></button>
+        <button class="action-tile-btn queue-btn" onclick="renderQueueModal();openModal('queue-modal')"><span>Queue</span></button>
+      </div>
+    </div>
+  </div>
 
   <!-- Create Playlist Modal -->
   <div id="pl-modal" class="modal-backdrop">
@@ -621,6 +705,15 @@
     }
     function saveLibrary() { localStorage.setItem(STORAGE_KEY, JSON.stringify(library)); }
 
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
     function openModal(id) { document.getElementById(id).classList.add("open"); }
 
@@ -819,7 +912,7 @@
         const row = document.createElement("div");
         row.className = "track" + (isCurrent ? " active" : "");
         row.innerHTML = `
-          <div class="track-num">${isCurrent ? "♫" : idx + 1}</div>
+          <div class="track-num">${isCurrent ? `<div class="eq-bars ${audio.paused ? 'paused' : ''}"><span></span><span></span><span></span></div>` : idx + 1}</div>
           <div class="track-main">
             <div class="track-title">${track.title}</div>
             <div class="track-meta">
@@ -900,12 +993,25 @@
       const isLiked = library.likedTracks.some(t => t.id === currentTrack.id);
       nowLikeBtn.classList.toggle("state-on", isLiked);
       nowLikeBtn.classList.toggle("state-off", !isLiked);
+
+      document.getElementById("exp-title").textContent = currentTrack.title;
+      document.getElementById("exp-artist").textContent = currentTrack.artist;
+      const expCover = document.getElementById("exp-cover");
+      expCover.src = currentTrack.coverUrl || "";
+      const expLike = document.getElementById("exp-like-btn");
+      expLike.classList.toggle("state-on", isLiked);
+      expLike.classList.toggle("state-off", !isLiked);
     }
 
     function toggleLike(track) {
       const idx = library.likedTracks.findIndex(t => t.id === track.id);
-      if (idx >= 0) library.likedTracks.splice(idx, 1);
-      else library.likedTracks.unshift(track);
+      if (idx >= 0) {
+        library.likedTracks.splice(idx, 1);
+        showToast("Removed from Liked Songs");
+      } else {
+        library.likedTracks.unshift(track);
+        showToast("Added to Liked Songs");
+      }
       saveLibrary();
       updateNowPlayingBar();
       render();
@@ -1068,7 +1174,21 @@
       shuffleBtn.classList.toggle("state-off", !shuffleEnabled);
       repeatBtn.classList.toggle("state-on", repeatMode !== 0);
       repeatBtn.classList.toggle("state-off", repeatMode === 0);
+      document.getElementById("exp-shuffle-btn").classList.toggle("state-on", shuffleEnabled);
+      document.getElementById("exp-shuffle-btn").classList.toggle("state-off", !shuffleEnabled);
+      document.getElementById("exp-repeat-btn").classList.toggle("state-on", repeatMode !== 0);
+      document.getElementById("exp-repeat-btn").classList.toggle("state-off", repeatMode === 0);
     }
+
+    document.querySelector(".now-playing").onclick = () => document.getElementById("expanded-player").classList.add("open");
+    document.getElementById("exp-close-btn").onclick = () => document.getElementById("expanded-player").classList.remove("open");
+    document.getElementById("exp-like-btn").onclick = () => currentTrack && toggleLike(currentTrack);
+    document.getElementById("exp-play-btn").onclick = () => audio.paused ? audio.play() : audio.pause();
+    document.getElementById("exp-prev-btn").onclick = prevTrack;
+    document.getElementById("exp-next-btn").onclick = nextTrack;
+    document.getElementById("exp-shuffle-btn").onclick = () => shuffleBtn.click();
+    document.getElementById("exp-repeat-btn").onclick = () => repeatBtn.click();
+    document.getElementById("exp-seek").oninput = (e) => { audio.currentTime = e.target.value / 1000; };
 
     searchEl.addEventListener("input", render);
     playBtn.onclick = () => audio.paused ? audio.play() : audio.pause();
@@ -1213,19 +1333,36 @@
       playBtn.innerHTML = PAUSE_SVG;
       playBtn.classList.remove("play-off");
       playBtn.classList.add("play-on");
+      const expPlay = document.getElementById("exp-play-btn");
+      expPlay.innerHTML = PAUSE_SVG;
+      expPlay.classList.remove("play-off");
+      expPlay.classList.add("play-on");
+      render();
     };
     audio.onpause = () => {
       playBtn.innerHTML = PLAY_SVG;
       playBtn.classList.remove("play-on");
       playBtn.classList.add("play-off");
+      const expPlay = document.getElementById("exp-play-btn");
+      expPlay.innerHTML = PLAY_SVG;
+      expPlay.classList.remove("play-on");
+      expPlay.classList.add("play-off");
+      render();
     };
     audio.onended = nextTrack;
     audio.ontimeupdate = () => {
       if (audio.duration) {
-        seekEl.max = Math.floor(audio.duration * 1000);
-        seekEl.value = Math.floor(audio.currentTime * 1000);
-        curTimeEl.textContent = fmt(audio.currentTime * 1000);
-        totTimeEl.textContent = fmt(audio.duration * 1000);
+        const maxMs = Math.floor(audio.duration * 1000);
+        const curMs = Math.floor(audio.currentTime * 1000);
+        seekEl.max = maxMs;
+        seekEl.value = curMs;
+        curTimeEl.textContent = fmt(curMs);
+        totTimeEl.textContent = fmt(maxMs);
+        const expSeek = document.getElementById("exp-seek");
+        expSeek.max = maxMs;
+        expSeek.value = curMs;
+        document.getElementById("exp-cur-time").textContent = fmt(curMs);
+        document.getElementById("exp-tot-time").textContent = fmt(maxMs);
       }
     };
     seekEl.oninput = () => { audio.currentTime = seekEl.value / 1000; };

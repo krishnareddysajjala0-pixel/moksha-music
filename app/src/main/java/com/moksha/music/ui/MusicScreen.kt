@@ -1,5 +1,10 @@
 package com.moksha.music.ui
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -1343,12 +1348,7 @@ private fun TrackRow(
     ) {
         Box(modifier = Modifier.width(26.dp), contentAlignment = Alignment.Center) {
             if (isCurrent) {
-                Icon(
-                    imageVector = Icons.Rounded.GraphicEq,
-                    contentDescription = "Playing",
-                    tint = GreenOn,
-                    modifier = Modifier.size(20.dp)
-                )
+                AnimatedEqBars()
             } else {
                 Text(
                     text = "$index",
@@ -1866,6 +1866,43 @@ private fun CoverArt(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(36.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AnimatedEqBars() {
+    val transition = rememberInfiniteTransition(label = "eq")
+    val h1 by transition.animateFloat(
+        initialValue = 4f,
+        targetValue = 16f,
+        animationSpec = infiniteRepeatable(tween(420), RepeatMode.Reverse),
+        label = "b1"
+    )
+    val h2 by transition.animateFloat(
+        initialValue = 14f,
+        targetValue = 5f,
+        animationSpec = infiniteRepeatable(tween(340), RepeatMode.Reverse),
+        label = "b2"
+    )
+    val h3 by transition.animateFloat(
+        initialValue = 6f,
+        targetValue = 15f,
+        animationSpec = infiniteRepeatable(tween(480), RepeatMode.Reverse),
+        label = "b3"
+    )
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.Bottom,
+        modifier = Modifier.height(16.dp)
+    ) {
+        listOf(h1, h2, h3).forEach { barH ->
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(barH.dp)
+                    .background(GreenOn, RoundedCornerShape(2.dp))
             )
         }
     }
