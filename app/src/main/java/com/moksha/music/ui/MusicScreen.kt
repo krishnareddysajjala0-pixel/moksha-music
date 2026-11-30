@@ -278,39 +278,41 @@ fun MusicScreen(
                     containerColor = MaterialTheme.colorScheme.surface,
                     tonalElevation = 8.dp
                 ) {
+                    val homeSel = !showSearchBar && !showRecentDialog && !showSleepTimerDialog && !showStorageDialog
                     NavigationBarItem(
-                        selected = !showSearchBar && !showRecentDialog && !showSleepTimerDialog && !showStorageDialog,
+                        selected = homeSel,
                         onClick = {
                             showSearchBar = false
                             onSearchQueryChange("")
                             state.albums.firstOrNull()?.let(onSelectAlbum)
                         },
-                        icon = { Icon(Icons.Rounded.Home, contentDescription = "Home") },
-                        label = { Text("Home") }
+                        icon = { Icon(Icons.Rounded.Home, contentDescription = "Home", tint = if (homeSel) GreenOn else Color(0xFF818CF8)) },
+                        label = { Text("Home", color = if (homeSel) GreenOn else Color(0xFF818CF8)) }
                     )
                     NavigationBarItem(
                         selected = showRecentDialog,
                         onClick = { showRecentDialog = true },
-                        icon = { Icon(Icons.Rounded.History, contentDescription = "Recent") },
-                        label = { Text("Recent") }
+                        icon = { Icon(Icons.Rounded.History, contentDescription = "Recent", tint = if (showRecentDialog) GreenOn else Color(0xFFF59E0B)) },
+                        label = { Text("Recent", color = if (showRecentDialog) GreenOn else Color(0xFFF59E0B)) }
                     )
                     NavigationBarItem(
                         selected = showSearchBar,
                         onClick = { showSearchBar = !showSearchBar },
-                        icon = { Icon(Icons.Rounded.Search, contentDescription = "Search") },
-                        label = { Text("Search") }
+                        icon = { Icon(Icons.Rounded.Search, contentDescription = "Search", tint = if (showSearchBar) GreenOn else Color(0xFFEC4899)) },
+                        label = { Text("Search", color = if (showSearchBar) GreenOn else Color(0xFFEC4899)) }
                     )
+                    val sleepSel = showSleepTimerDialog || sleepActive
                     NavigationBarItem(
-                        selected = showSleepTimerDialog || sleepActive,
+                        selected = sleepSel,
                         onClick = { showSleepTimerDialog = true },
-                        icon = { Icon(Icons.Rounded.Bedtime, contentDescription = "Sleep") },
-                        label = { Text("Sleep") }
+                        icon = { Icon(Icons.Rounded.Bedtime, contentDescription = "Sleep", tint = if (sleepSel) GreenOn else Color(0xFF0EA5E9)) },
+                        label = { Text("Sleep", color = if (sleepSel) GreenOn else Color(0xFF0EA5E9)) }
                     )
                     NavigationBarItem(
                         selected = showStorageDialog,
                         onClick = { showStorageDialog = true },
-                        icon = { Icon(Icons.Rounded.Storage, contentDescription = "Storage") },
-                        label = { Text("Storage") }
+                        icon = { Icon(Icons.Rounded.Storage, contentDescription = "Storage", tint = if (showStorageDialog) GreenOn else Color(0xFF14B8A6)) },
+                        label = { Text("Storage", color = if (showStorageDialog) GreenOn else Color(0xFF14B8A6)) }
                     )
                 }
             }

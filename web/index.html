@@ -218,10 +218,15 @@
     .nav-btn {
       background: transparent; border: none; color: var(--muted); cursor: pointer;
       display: flex; flex-direction: column; align-items: center; gap: 3px;
-      font-size: 0.72rem; font-weight: 600; padding: 4px 14px; border-radius: 10px;
+      font-size: 0.72rem; font-weight: 600; padding: 4px 12px; border-radius: 10px;
     }
     .nav-btn svg { width: 22px; height: 22px; fill: currentColor; }
-    .nav-btn.active { color: var(--primary); }
+    .nav-btn.nav-home { color: #818cf8; }
+    .nav-btn.nav-recent { color: #f59e0b; }
+    .nav-btn.nav-search { color: #ec4899; }
+    .nav-btn.nav-sleep { color: #0ea5e9; }
+    .nav-btn.nav-storage { color: #14b8a6; }
+    .nav-btn.active { color: var(--primary) !important; background: rgba(29, 185, 84, 0.14); }
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.68); backdrop-filter: blur(6px);
@@ -375,23 +380,23 @@
   </div>
 
   <nav class="bottom-nav">
-    <button class="nav-btn active" id="nav-home">
+    <button class="nav-btn nav-home active" id="nav-home">
       <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
       <span>Home</span>
     </button>
-    <button class="nav-btn" id="nav-recent">
+    <button class="nav-btn nav-recent" id="nav-recent">
       <svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
       <span>Recent</span>
     </button>
-    <button class="nav-btn" id="nav-search">
+    <button class="nav-btn nav-search" id="nav-search">
       <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
       <span>Search</span>
     </button>
-    <button class="nav-btn" id="nav-sleep">
+    <button class="nav-btn nav-sleep" id="nav-sleep">
       <svg viewBox="0 0 24 24"><path d="M12.34 2.02C6.59 1.82 2 6.42 2 12c0 5.52 4.48 10 10 10 3.71 0 6.93-2.02 8.66-5.02-7.51-.25-12.09-8.43-8.32-14.96z"/></svg>
       <span>Sleep</span>
     </button>
-    <button class="nav-btn" id="nav-storage">
+    <button class="nav-btn nav-storage" id="nav-storage">
       <svg viewBox="0 0 24 24"><path d="M2 20h20v-4H2v4zm2-3h2v2H4v-2zM2 4v4h20V4H2zm4 3H4V5h2v2zm-4 7h20v-4H2v4zm2-3h2v2H4v-2z"/></svg>
       <span>Storage</span>
     </button>
