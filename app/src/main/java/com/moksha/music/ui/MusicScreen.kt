@@ -264,7 +264,7 @@ fun MusicScreen(
                     tonalElevation = 8.dp
                 ) {
                     NavigationBarItem(
-                        selected = state.selectedAlbum?.id != "liked-songs" && state.selectedAlbum?.artist != "Playlist" && state.selectedAlbum?.isLocal != true,
+                        selected = state.searchQuery.isBlank() && !showRecentDialog && !showSleepTimerDialog && !showStorageDialog,
                         onClick = {
                             onSearchQueryChange("")
                             state.albums.firstOrNull()?.let(onSelectAlbum)
@@ -279,25 +279,24 @@ fun MusicScreen(
                         label = { Text("Recent") }
                     )
                     NavigationBarItem(
-                        selected = state.selectedAlbum?.id == "liked-songs",
+                        selected = state.searchQuery.isNotBlank(),
                         onClick = {
-                            onSearchQueryChange("")
-                            state.albums.firstOrNull { it.id == "liked-songs" }?.let(onSelectAlbum)
+                            if (state.searchQuery.isBlank()) onSearchQueryChange(" ")
                         },
-                        icon = { Icon(Icons.Rounded.Favorite, contentDescription = "Liked") },
-                        label = { Text("Liked") }
+                        icon = { Icon(Icons.Rounded.Search, contentDescription = "Search") },
+                        label = { Text("Search") }
                     )
                     NavigationBarItem(
-                        selected = state.selectedAlbum?.artist == "Playlist" || state.selectedAlbum?.isLocal == true,
-                        onClick = {
-                            onSearchQueryChange("")
-                            val lib = state.albums.firstOrNull {
-                                it.artist == "Playlist" || it.isLocal || it.id == "offline-downloads"
-                            }
-                            if (lib != null) onSelectAlbum(lib)
-                        },
-                        icon = { Icon(Icons.Rounded.LibraryMusic, contentDescription = "Library") },
-                        label = { Text("Library") }
+                        selected = showSleepTimerDialog || sleepActive,
+                        onClick = { showSleepTimerDialog = true },
+                        icon = { Icon(Icons.Rounded.Bedtime, contentDescription = "Sleep") },
+                        label = { Text("Sleep") }
+                    )
+                    NavigationBarItem(
+                        selected = showStorageDialog,
+                        onClick = { showStorageDialog = true },
+                        icon = { Icon(Icons.Rounded.Storage, contentDescription = "Storage") },
+                        label = { Text("Storage") }
                     )
                 }
             }
