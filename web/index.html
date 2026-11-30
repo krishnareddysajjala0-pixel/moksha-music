@@ -197,7 +197,13 @@
     .pill-btn.top-local { background: #ea580c; border-color: transparent; color: #fff; }
     .now-playing { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
     .now-playing img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
-    .now-title { font-weight: 700; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .now-title-wrap { overflow: hidden; white-space: nowrap; width: 100%; }
+    .now-title { font-weight: 700; font-size: 0.92rem; display: inline-block; white-space: nowrap; }
+    .now-title.marquee { animation: moksha-marquee 10s linear infinite; padding-right: 40px; }
+    @keyframes moksha-marquee {
+      0%, 15% { transform: translateX(0); }
+      85%, 100% { transform: translateX(-50%); }
+    }
     .now-artist { font-size: 0.76rem; color: var(--muted); }
     .seek-row { display: flex; align-items: center; gap: 8px; font-size: 0.74rem; color: var(--muted); }
     input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
@@ -313,8 +319,8 @@
       <div class="player-row-1">
         <div class="now-playing">
           <img id="now-cover" alt="" />
-          <div style="min-width:0;">
-            <div id="now-title" class="now-title">—</div>
+          <div style="min-width:0;flex:1;">
+            <div class="now-title-wrap" id="now-title-wrap"><div id="now-title" class="now-title">—</div></div>
             <div id="now-artist" class="now-artist">—</div>
           </div>
         </div>
@@ -872,7 +878,16 @@
     function updateNowPlayingBar() {
       if (!currentTrack) return;
       document.getElementById("player-wrap").style.display = "block";
-      document.getElementById("now-title").textContent = currentTrack.title;
+      const titleEl = document.getElementById("now-title");
+      const wrapEl = document.getElementById("now-title-wrap");
+      titleEl.classList.remove("marquee");
+      titleEl.textContent = currentTrack.title;
+      requestAnimationFrame(() => {
+        if (titleEl.scrollWidth > wrapEl.clientWidth) {
+          titleEl.textContent = `${currentTrack.title}     •     ${currentTrack.title}     •     `;
+          titleEl.classList.add("marquee");
+        }
+      });
       document.getElementById("now-artist").textContent = currentTrack.artist;
       const nowCover = document.getElementById("now-cover");
       nowCover.src = currentTrack.coverUrl || "";
