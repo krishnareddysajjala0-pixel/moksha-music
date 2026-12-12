@@ -203,6 +203,7 @@
       listenBtn.textContent = "🔊";
       listenBtn.addEventListener("click", (e) => {
         e.stopPropagation();
+        unlockAudioElement();
         openBook(book, 0, true);
       });
 
@@ -281,8 +282,44 @@
     list.scrollTop = list.scrollHeight;
   }
 
-  async function askQuestion(rawQ) {
-    const q = (rawQ ?? $("question-input").value).trim();
+    // Sync initial Dark/Light theme with Moksha Music
+    const THEME_KEY = "moksha_music_theme_v1";
+    function applyTheme(mode) {
+      const isLight = mode === "light";
+      document.body.classList.toggle("light", isLight);
+      const btn = $("theme-toggle-btn");
+      if (btn) btn.textContent = isLight ? "🌙" : "☀️";
+      localStorage.setItem(THEME_KEY, isLight ? "light" : "dark");
+    }
+
+    // Unlock single persistent <audio> element inside synchronous tap handler (required on iOS Safari)
+    const SILENT_WAV_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+    function getPlayerEl() {
+      return $("tts-audio-el");
+    }
+    function unlockAudioElement() {
+      const el = getPlayerEl();
+      if (!el || el.dataset.unlocked === "1") return;
+      el.dataset.unlocked = "pending";
+      el.src = SILENT_WAV_URI;
+      const pr = el.play();
+      if (pr && pr.then) {
+        pr.then(() => {
+          el.pause();
+          el.currentTime = 0;
+          el.dataset.unlocked = "1";
+        }).catch(() => {
+          el.dataset.unlocked = "";
+        });
+      }
+    }
+
+    const PLAY_SVG_PATH = "M8 5v14l11-7z";
+    const PAUSE_SVG_PATH = "M6 19h4V5H6v14zm8-14v14h4V5h-4z";
+
+    async function askQuestion(rawQ) {
+      unlockAudioElement();
+      const q = (rawQ ?? $("question-input").value).trim();
     if (!q || state.isAsking) return;
 
     $("question-input").value = "";
@@ -332,6 +369,7 @@
 
   // Reader logic
   async function openBookById(bookId, targetChunk = 0, autoPlay = false) {
+    if (autoPlay) unlockAudioElement();
     let book = state.books.find((b) => b.id === bookId);
     if (!book) {
       try {
@@ -346,6 +384,7 @@
   }
 
   async function openBook(book, targetChunk = 0, autoPlay = false) {
+    if (autoPlay) unlockAudioElement();
     state.activeBook = book;
     state.highlightedChunk = targetChunk;
     switchMobileTab("reader");
@@ -567,11 +606,19 @@
 
   // Telugu TTS & Book Read-Aloud (Gemini Neural Server TTS + Browser SpeechSynthesis fallback)
   function syncVoiceSettingsVisibility() {
-    const engine = $("voice-engine-select").value;
+    const engine = $("voice-engine-select").value || "server";
+    $("engine-btn-server")?.classList.toggle("active", engine === "server");
+    $("engine-btn-browser")?.classList.toggle("active", engine === "browser");
+    const chosenVoice = $("gemini-voice-select").value || "Kore";
+    document.querySelectorAll("#gemini-voice-pills .voice-pill").forEach((pill) => {
+      pill.classList.toggle("active", pill.dataset.voice === chosenVoice);
+    });
     $("gemini-voice-wrap").classList.toggle("hidden", engine !== "server");
     $("browser-voice-wrap").classList.toggle("hidden", engine === "server");
     if (engine === "server") {
-      $("tts-note").textContent = "సర్వర్‌లోని సహజమైన AI తెలుగు వాయిస్ (Gemini Neural TTS) ఉపయోగించబడుతుంది — OS వాయిస్ ప్యాక్ అవసరం లేదు.";
+      $("tts-note").textContent = standalone()?.hasEdgeGemini()
+        ? "క్లౌడ్ AI తెలుగు వాయిస్ (Gemini Neural TTS) సిద్ధంగా ఉంది."
+        : "సహజమైన AI తెలుగు వాయిస్ (Gemini Neural TTS) వాడబడుతుంది — పైన Gemini API Key ఉండాలి.";
     } else {
       populateVoices();
     }
@@ -633,20 +680,24 @@
   function splitSentences(raw) {
     const clean = (raw || "").replace(/[*#_`]+/g, " ").trim();
     if (!clean) return [];
-    const maxLen = useServerNeuralTts() ? 480 : 280;
+    const neural = useServerNeuralTts();
+    const firstLimit = neural ? 115 : 160;
+    const maxLen = neural ? 450 : 280;
     const rawParts = clean.split(/(?<=[.?!।\n])\s+/);
 
-    // First split any oversized single sentence cleanly on word boundaries
+    // Break any long sentence on word boundaries; keep clip 0 short for instant ~1s audio start
     const atomic = [];
-    for (const part of rawParts) {
-      const s = part.trim();
+    for (let idx = 0; idx < rawParts.length; idx++) {
+      const s = rawParts[idx].trim();
       if (!s) continue;
-      if (s.length <= maxLen) {
+      const lim = atomic.length === 0 ? firstLimit : maxLen;
+      if (s.length <= lim) {
         atomic.push(s);
       } else {
         let buf = "";
         for (const w of s.split(/\s+/)) {
-          if (buf && buf.length + w.length + 1 > maxLen) {
+          const curLim = atomic.length === 0 ? firstLimit : maxLen;
+          if (buf && buf.length + w.length + 1 > curLim) {
             atomic.push(buf);
             buf = w;
           } else {
@@ -657,11 +708,15 @@
       }
     }
 
-    // Group adjacent complete sentences up to maxLen so '.' transitions have zero network gap
     const batches = [];
     let cur = "";
     for (const s of atomic) {
-      if (cur && cur.length + s.length + 1 > maxLen) {
+      if (batches.length === 0 && !cur && s.length <= firstLimit) {
+        batches.push(s);
+        continue;
+      }
+      const cap = batches.length === 0 ? firstLimit : maxLen;
+      if (cur && cur.length + s.length + 1 > cap) {
         batches.push(cur);
         cur = s;
       } else {
@@ -681,7 +736,15 @@
     $("audio-sub").textContent =
       loadingNote ||
       (p.isBookMode ? `భాగం ${p.chunkIndex + 1} / ${p.totalChunks}` : "AI సమాధానం వినిపిస్తోంది");
-    $("audio-toggle-btn").textContent = p.isPlaying ? "⏸" : "▶";
+
+    const toggleBtn = $("audio-toggle-btn");
+    toggleBtn.classList.toggle("play-on", p.isPlaying);
+    toggleBtn.classList.toggle("play-off", !p.isPlaying);
+    const iconSvg = $("audio-toggle-icon")?.querySelector("path");
+    if (iconSvg) {
+      iconSvg.setAttribute("d", p.isPlaying ? PAUSE_SVG_PATH : PLAY_SVG_PATH);
+    }
+    $("audio-eq-bars")?.classList.toggle("paused", !p.isPlaying || Boolean(loadingNote));
     $("audio-prev-btn").classList.toggle("hidden", !p.isBookMode);
     $("audio-next-btn").classList.toggle("hidden", !p.isBookMode);
     $("speed-pills").classList.toggle("hidden", !p.isBookMode);
@@ -696,12 +759,13 @@
       state.playback.abortCtrl.abort();
       state.playback.abortCtrl = null;
     }
-    if (state.playback.currentAudio) {
-      state.playback.currentAudio.onended = null;
-      state.playback.currentAudio.onerror = null;
-      state.playback.currentAudio.pause();
-      state.playback.currentAudio = null;
+    const el = getPlayerEl();
+    if (el) {
+      el.onended = null;
+      el.onerror = null;
+      el.pause();
     }
+    state.playback.currentAudio = null;
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -760,6 +824,7 @@
   }
 
   function speakReply(text) {
+    unlockAudioElement();
     const sentences = splitSentences(text);
     if (!sentences.length) return;
 
@@ -783,6 +848,7 @@
   }
 
   async function startBookAudio(book, startChunk = 0) {
+    unlockAudioElement();
     state.playback.sessionId += 1;
     const sid = state.playback.sessionId;
     stopCurrentOutputOnly();
@@ -907,10 +973,10 @@
         // Prefetch upcoming clips AND next paragraph clip 0 before audio ends
         prefetchUpcomingAudio(p.chunkIndex, p.sentenceCursor);
 
-        const audio = new Audio(url);
+        const audio = getPlayerEl() || new Audio();
+        audio.src = url;
         audio.playbackRate = p.rate;
         p.currentAudio = audio;
-        updateAudioBar();
 
         audio.onended = () => {
           if (sid !== p.sessionId || !p.isPlaying) return;
@@ -923,8 +989,14 @@
           speakNextSentence(sid);
         };
         await audio.play();
+        updateAudioBar();
       } catch (err) {
         if (err.name === "AbortError" || sid !== p.sessionId) return;
+        if (err.name === "NotAllowedError") {
+          p.isPlaying = false;
+          updateAudioBar("వినడానికి ప్లే ▶ బటన్ నొక్కండి");
+          return;
+        }
         showBanner(`ఆడియో ప్లేబ్యాక్ సమస్య: ${err.message}`);
         stopAudio();
       }
@@ -965,6 +1037,7 @@
   }
 
   function togglePlayPause() {
+    unlockAudioElement();
     const p = state.playback;
     if (!p.isActive) return;
     if (p.isPlaying) {
@@ -979,7 +1052,7 @@
     } else {
       p.isPlaying = true;
       updateAudioBar();
-      if (useServerNeuralTts() && p.currentAudio && p.currentAudio.paused) {
+      if (useServerNeuralTts() && p.currentAudio && p.currentAudio.paused && p.currentAudio.src) {
         p.currentAudio.play().catch(() => {
           const sid = ++p.sessionId;
           speakNextSentence(sid);
@@ -996,6 +1069,7 @@
   }
 
   async function jumpAudioChunk(delta) {
+    unlockAudioElement();
     const p = state.playback;
     if (!p.isBookMode) return;
     const nextIdx = p.chunkIndex + delta;
@@ -1033,9 +1107,14 @@
     }
   }
 
-  // Event wiring
-  function init() {
-    appendMessage({
+    // Event wiring
+    function init() {
+      applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+      $("theme-toggle-btn")?.addEventListener("click", () => {
+        applyTheme(document.body.classList.contains("light") ? "dark" : "light");
+      });
+
+      appendMessage({
       isUser: false,
       text: "నమస్కారం! మీ 99 తెలుగు ఆధ్యాత్మిక గ్రంథాలపై ఏ ప్రశ్నైనా టెక్స్ట్ లేదా వాయిస్ ద్వారా అడగండి. సమాధానంతో పాటు ఏ పుస్తకంలో ఉందో రిఫరెన్సులు చూపిస్తాను. ఏదైనా పుస్తకం పేరు చెప్పి 'బిగ్గరగా చదువు' అంటే చదివి వినిపిస్తాను.",
     });
@@ -1130,8 +1209,21 @@
       btn.addEventListener("click", () => switchMobileTab(btn.dataset.target));
     });
 
-    // Settings Modal
-    $("voice-engine-select").addEventListener("change", syncVoiceSettingsVisibility);
+    // Settings Modal (option cards + voice pills for full mobile visibility)
+    $("engine-btn-server")?.addEventListener("click", () => {
+      $("voice-engine-select").value = "server";
+      syncVoiceSettingsVisibility();
+    });
+    $("engine-btn-browser")?.addEventListener("click", () => {
+      $("voice-engine-select").value = "browser";
+      syncVoiceSettingsVisibility();
+    });
+    document.querySelectorAll("#gemini-voice-pills .voice-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        $("gemini-voice-select").value = pill.dataset.voice;
+        syncVoiceSettingsVisibility();
+      });
+    });
     $("open-settings-btn").addEventListener("click", () => {
       $("api-url-input").value = state.apiBase;
       $("gemini-key-input").value = state.geminiKey;
