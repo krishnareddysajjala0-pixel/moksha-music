@@ -253,7 +253,6 @@ html, body {
 }
 
 .search-wrap input,
-#api-url-input,
 #gemini-key-input,
 #tts-voice-select {
   width: 100%;
@@ -274,7 +273,6 @@ html, body {
 }
 
 .search-wrap input:focus,
-#api-url-input:focus,
 #gemini-key-input:focus,
 #tts-voice-select:focus {
   border-color: var(--primary);

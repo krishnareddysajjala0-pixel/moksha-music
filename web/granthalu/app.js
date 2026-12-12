@@ -1,7 +1,7 @@
 (() => {
   const urlParamBase = new URLSearchParams(window.location.search).get("apiBase");
   const state = {
-    apiBase: (urlParamBase || localStorage.getItem("thraitha_api_base") || "").trim().replace(/\/+$/, ""),
+    apiBase: (urlParamBase || "").trim().replace(/\/+$/, ""),
     books: [],
     activeBook: null,
     readerChunks: [],
@@ -1225,7 +1225,6 @@
       });
     });
     $("open-settings-btn").addEventListener("click", () => {
-      $("api-url-input").value = state.apiBase;
       $("gemini-key-input").value = state.geminiKey;
       $("voice-engine-select").value = state.voiceEngine;
       $("gemini-voice-select").value = state.geminiVoice;
@@ -1234,8 +1233,6 @@
     });
     $("settings-close-btn").addEventListener("click", () => $("settings-modal").classList.add("hidden"));
     $("settings-save-btn").addEventListener("click", () => {
-      state.apiBase = $("api-url-input").value.trim().replace(/\/+$/, "");
-      localStorage.setItem("thraitha_api_base", state.apiBase);
       state.geminiKey = $("gemini-key-input").value.trim();
       localStorage.setItem("thraitha_gemini_api_key", state.geminiKey);
       state.voiceEngine = $("voice-engine-select").value || "server";

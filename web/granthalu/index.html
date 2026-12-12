@@ -177,10 +177,7 @@
         <button id="settings-close-btn" type="button" class="icon-btn dark">✕</button>
       </div>
       <div class="modal-body">
-        <label class="field-label" for="api-url-input">బ్యాకెండ్ API URL (ఆన్‌లైన్ Web యాప్‌లో ఖాళీగా ఉంచండి)</label>
-        <input id="api-url-input" type="url" placeholder="ఉదా: http://127.0.0.1:8000 (లేదా ఖాళీ)" />
-
-        <label class="field-label" for="gemini-key-input">Gemini API Key (Standalone AI &amp; సహజ తెలుగు వాయిస్ కోసం)</label>
+        <label class="field-label" for="gemini-key-input">Gemini API Key (AI సమాధానాలు &amp; సహజ తెలుగు వాయిస్ కోసం)</label>
         <input id="gemini-key-input" type="password" placeholder="AIza... (మీ బ్రౌజర్‌లోనే సురక్షితంగా సేవ్ అవుతుంది)" autocomplete="off" />
 
         <label class="field-label">తెలుగు వాయిస్ ఇంజిన్ ఎంచుకోండి:</label>
@@ -215,12 +212,8 @@
         <p id="tts-note" class="helper-text"></p>
 
         <details class="setup-guide">
-          <summary>📖 ఎలా ఫిల్ చేయాలి? (Step-by-Step సెటప్ గైడ్)</summary>
+          <summary>📖 API Key ఎలా పొందాలి? (Step-by-Step సెటప్ గైడ్)</summary>
           <ol class="guide-steps">
-            <li>
-              <strong>బ్యాకెండ్ API URL:</strong>
-              ఆన్‌లైన్ Web యాప్ (<code>app.mokshamusic.workers.dev</code>) వాడుతుంటే <strong>ఖాళీగా వదిలేయండి</strong>. PC సర్వర్ (<code>start_server.bat</code>) కనెక్ట్ చేయాలంటే మాత్రమే URL ఇవ్వండి.
-            </li>
             <li>
               <strong>Gemini API Key పొందడం:</strong>
               <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> ఓపెన్ చేసి → <strong>Create API key</strong> నొక్కి Key కాపీ చేయండి.

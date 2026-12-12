@@ -650,7 +650,7 @@
     <div class="granthalu-topbar">
       <button class="pill-btn" id="granthalu-back-btn">🎵 Back to Moksha Music</button>
       <span style="font-size:0.9rem;font-weight:700;">త్రైత గ్రంథాలయ AI (99 తెలుగు గ్రంథాలు)</span>
-      <button class="pill-btn" id="granthalu-srv-btn" title="Granthalu Backend URL">⚙ Server</button>
+      <span style="width:12px;"></span>
     </div>
     <iframe id="granthalu-frame" class="granthalu-frame" allow="microphone" title="త్రైత గ్రంథాలయ AI"></iframe>
   </div>
@@ -1505,11 +1505,8 @@
     // Moksha Music <-> Granthalu AI Overlay Integration
     const granthaluOverlay = document.getElementById("granthalu-overlay");
     const granthaluFrame = document.getElementById("granthalu-frame");
-    const GRANTHALU_SRV_KEY = "moksha_granthalu_server_url";
 
     function resolveGranthaluUrl() {
-      const saved = (localStorage.getItem(GRANTHALU_SRV_KEY) || "").trim().replace(/\/+$/, "");
-      if (saved) return `${saved}/granthalu/?apiBase=${encodeURIComponent(saved)}`;
       if (window.location.protocol.startsWith("http")) {
         return "/granthalu/";
       }
@@ -1528,20 +1525,6 @@
 
     document.getElementById("granthalu-back-btn").onclick = () => {
       granthaluOverlay.classList.add("hidden");
-    };
-
-    document.getElementById("granthalu-srv-btn").onclick = () => {
-      const cur = localStorage.getItem(GRANTHALU_SRV_KEY) || "";
-      const next = prompt(
-        "Granthalu AI Backend URL ఇవ్వండి (ఇదే సర్వర్ అయితే ఖాళీగా ఉంచండి):",
-        cur
-      );
-      if (next !== null) {
-        localStorage.setItem(GRANTHALU_SRV_KEY, next.trim());
-        const targetUrl = resolveGranthaluUrl();
-        granthaluFrame.src = targetUrl;
-        granthaluFrame.setAttribute("data-loaded-url", targetUrl);
-      }
     };
 
     Promise.all([restoreLocalAlbumsFromDb(), refreshOfflineCacheIndex()]).then(loadCatalog);

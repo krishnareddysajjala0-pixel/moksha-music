@@ -911,9 +911,7 @@ private fun ServerSettingsDialog(
     onSave: (String, String, String, String, String) -> Unit
 ) {
     val clipboard = LocalClipboardManager.current
-    var draftMode by remember { mutableStateOf(currentRunMode) }
     var draftKey by remember { mutableStateOf(currentApiKey) }
-    var draftUrl by remember { mutableStateOf(currentUrl) }
     var draftEngine by remember { mutableStateOf(currentVoiceEngine) }
     var draftVoice by remember { mutableStateOf(currentGeminiVoice) }
     var shaCopied by remember { mutableStateOf(false) }
@@ -921,85 +919,58 @@ private fun ServerSettingsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("యాప్, భద్రత & వాయిస్ సెట్టింగ్‌లు") },
+        title = { Text("API Key & వాయిస్ సెట్టింగ్‌లు") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("యాప్ విధానం (Mode):", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = draftMode == "standalone",
-                        onClick = { draftMode = "standalone" },
-                        label = { Text("Standalone (ఫోన్)") }
-                    )
-                    FilterChip(
-                        selected = draftMode == "server",
-                        onClick = { draftMode = "server" },
-                        label = { Text("Custom Server") }
-                    )
-                }
-
-                if (draftMode == "standalone") {
-                    OutlinedTextField(
-                        value = draftKey,
-                        onValueChange = { draftKey = it },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        label = { Text("Gemini API Key") },
-                        placeholder = { Text("AIza... లేదా AQ....") }
-                    )
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                "Google Cloud Android App Restriction:",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text("Package: $appPackageName", style = MaterialTheme.typography.bodySmall)
-                            Text("SHA-1: $appSha1", style = MaterialTheme.typography.bodySmall)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(
-                                    onClick = {
-                                        clipboard.setText(AnnotatedString(appSha1))
-                                        shaCopied = true
-                                    },
-                                    contentPadding = PaddingValues(horizontal = 4.dp)
-                                ) {
-                                    Text(if (shaCopied) "SHA-1 కాపీ అయింది ✓" else "SHA-1 కాపీ చేయి")
-                                }
-                                TextButton(
-                                    onClick = { showGuide = !showGuide },
-                                    contentPadding = PaddingValues(horizontal = 4.dp)
-                                ) {
-                                    Text(if (showGuide) "గైడ్ మూసివేయి ▲" else "📖 సెటప్ గైడ్ ▼")
-                                }
+                OutlinedTextField(
+                    value = draftKey,
+                    onValueChange = { draftKey = it },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    label = { Text("Gemini API Key") },
+                    placeholder = { Text("AIza... లేదా AQ....") }
+                )
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            "Google Cloud Android App Restriction:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text("Package: $appPackageName", style = MaterialTheme.typography.bodySmall)
+                        Text("SHA-1: $appSha1", style = MaterialTheme.typography.bodySmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(appSha1))
+                                    shaCopied = true
+                                },
+                                contentPadding = PaddingValues(horizontal = 4.dp)
+                            ) {
+                                Text(if (shaCopied) "SHA-1 కాపీ అయింది ✓" else "SHA-1 కాపీ చేయి")
                             }
-                            if (showGuide) {
-                                Text(
-                                    "1) aistudio.google.com/apikey లో 'Create API key' నొక్కి Key కాపీ చేసి పై బాక్స్‌లో పేస్ట్ చేయండి.\n" +
-                                        "2) Google Cloud Console -> Credentials లో ఆ Key కి 'Android apps' Restriction పెట్టి పై Package + SHA-1 ఇవ్వండి.\n" +
-                                        "3) క్రింద 'Gemini AI వాయిస్' ఎంచుకొని 'సేవ్ చేయి' నొక్కండి.",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
+                            TextButton(
+                                onClick = { showGuide = !showGuide },
+                                contentPadding = PaddingValues(horizontal = 4.dp)
+                            ) {
+                                Text(if (showGuide) "గైడ్ మూసివేయి ▲" else "📖 సెటప్ గైడ్ ▼")
                             }
                         }
+                        if (showGuide) {
+                            Text(
+                                "1) aistudio.google.com/apikey లో 'Create API key' నొక్కి Key కాపీ చేసి పై బాక్స్‌లో పేస్ట్ చేయండి.\n" +
+                                    "2) Google Cloud Console -> Credentials లో ఆ Key కి 'Android apps' Restriction పెట్టి పై Package + SHA-1 ఇవ్వండి.\n" +
+                                    "3) క్రింద 'Gemini AI వాయిస్' ఎంచుకొని 'సేవ్ చేయి' నొక్కండి.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                     }
-                } else {
-                    Text(
-                        "Android Emulator: http://10.0.2.2:8000\nPC Wi-Fi IP: http://<PC_IP>:8000",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    OutlinedTextField(
-                        value = draftUrl,
-                        onValueChange = { draftUrl = it },
-                        singleLine = true,
-                        label = { Text("Server URL") }
-                    )
                 }
 
                 Text("తెలుగు వాయిస్ ఇంజిన్:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
@@ -1034,7 +1005,7 @@ private fun ServerSettingsDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(draftMode, draftKey, draftUrl, draftEngine, draftVoice) }) {
+            Button(onClick = { onSave("standalone", draftKey, currentUrl, draftEngine, draftVoice) }) {
                 Text("సేవ్ చేయి")
             }
         },
