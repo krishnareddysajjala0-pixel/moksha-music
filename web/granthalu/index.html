@@ -187,6 +187,28 @@
           <select id="tts-voice-select"></select>
         </div>
         <p id="tts-note" class="helper-text"></p>
+
+        <details class="setup-guide" open>
+          <summary>📖 ఎలా ఫిల్ చేయాలి? (Step-by-Step సెటప్ గైడ్)</summary>
+          <ol class="guide-steps">
+            <li>
+              <strong>బ్యాకెండ్ API URL:</strong>
+              ఆన్‌లైన్ Web యాప్ (లేదా ఇదే సర్వర్) వాడుతుంటే దీన్ని <strong>ఖాళీగా వదిలేయండి</strong> — 99 పుస్తకాలు ఇప్పటికే లోపల ఉన్నాయి. PC సర్వర్ (<code>start_server.bat</code>) కనెక్ట్ చేయాలంటే మాత్రమే URL ఇవ్వండి.
+            </li>
+            <li>
+              <strong>Gemini API Key పొందడం:</strong>
+              మీ బ్రౌజర్‌లో <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> ఓపెన్ చేసి → <strong>Create API key</strong> నొక్కి → వచ్చే Key ని కాపీ చేయండి.
+            </li>
+            <li>
+              <strong>Key పేస్ట్ &amp; సేవ్:</strong>
+              ఆ Key ని పైన ఉన్న <strong>Gemini API Key</strong> బాక్స్‌లో పేస్ట్ చేయండి (Web కోసం వాడే Key కు <em>Android apps</em> restriction పెట్టకండి). తర్వాత <strong>AI తెలుగు వాయిస్ (Gemini Neural)</strong> ఎంచుకొని <strong>సేవ్ చేయి</strong> నొక్కండి.
+            </li>
+            <li>
+              <strong>వాయిస్ &amp; AI విశ్లేషణ:</strong>
+              సేవ్ చేశాక <code>buddi</code>, <code>ఆత్మ</code>, <code>జీవాత్మ</code> ఏ ప్రశ్న అడిగినా AI పూర్తిగా విశ్లేషించి సహజ తెలుగు వాయిస్‌లో చదివి వినిపిస్తుంది.
+            </li>
+          </ol>
+        </details>
       </div>
       <div class="modal-footer">
         <button id="settings-save-btn" type="button" class="primary-btn">సేవ్ చేయి</button>

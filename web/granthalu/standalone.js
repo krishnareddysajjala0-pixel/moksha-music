@@ -21,8 +21,97 @@
   const TTS_MODELS = ["gemini-2.5-flash-preview-tts", "gemini-3.8-flash-tts"];
   const preferredModel = { qa: null, tts: null };
 
+  // Common Romanized Telugu (Tanglish) & English spiritual terms mapped to Telugu script
+  const ROMAN_TO_TELUGU = {
+    buddi: ["బుద్ధి", "బుద్ది"],
+    buddhi: ["బుద్ధి"],
+    budhi: ["బుద్ధి"],
+    intellect: ["బుద్ధి", "వివేకము"],
+    manasu: ["మనస్సు", "మనసు"],
+    manassu: ["మనస్సు"],
+    mind: ["మనస్సు", "మనసు"],
+    chittam: ["చిత్తము", "చిత్తం"],
+    chitham: ["చిత్తము"],
+    aham: ["అహము", "అహంకారము"],
+    ahankaram: ["అహంకారము", "అహము"],
+    ego: ["అహంకారము", "అహము"],
+    atma: ["ఆత్మ"],
+    aatma: ["ఆత్మ"],
+    atman: ["ఆత్మ"],
+    soul: ["ఆత్మ", "జీవాత్మ"],
+    jeevatma: ["జీవాత్మ"],
+    jivatma: ["జీవాత్మ"],
+    paramatma: ["పరమాత్మ"],
+    paramaatma: ["పరమాత్మ"],
+    god: ["భగవంతుడు", "దేవుడు", "పరమాత్మ"],
+    devudu: ["దేవుడు", "భగవంతుడు"],
+    bhagavanthudu: ["భగవంతుడు"],
+    karma: ["కర్మ", "కర్మము"],
+    karmalu: ["కర్మలు", "కర్మ"],
+    gnanam: ["జ్ఞానము", "జ్ఞానం"],
+    jnanam: ["జ్ఞానము", "జ్ఞానం"],
+    gyanam: ["జ్ఞానము"],
+    knowledge: ["జ్ఞానము", "జ్ఞానం"],
+    jnani: ["జ్ఞాని"],
+    gnani: ["జ్ఞాని"],
+    bhakti: ["భక్తి"],
+    moksham: ["మోక్షము", "మోక్షం"],
+    moksha: ["మోక్షము", "మోక్షం"],
+    dhyanam: ["ధ్యానము", "ధ్యానం"],
+    meditation: ["ధ్యానము"],
+    thraitham: ["త్రైత", "త్రైత సిద్ధాంతము"],
+    thraitha: ["త్రైత"],
+    siddhantham: ["సిద్ధాంతము"],
+    bhagavadgita: ["భగవద్గీత"],
+    gita: ["భగవద్గీత", "గీత"],
+    geetha: ["భగవద్గీత", "గీత"],
+    prabodha: ["ప్రబోధ"],
+    subodha: ["సుబోధ"],
+    punarjanma: ["పునర్జన్మ"],
+    janma: ["జన్మ", "జన్మము"],
+    maranam: ["మరణము", "మరణం"],
+    shakti: ["శక్తి"],
+    sakti: ["శక్తి"],
+    maya: ["మాయ"],
+    papam: ["పాపము", "పాపం"],
+    papa: ["పాపము"],
+    punyam: ["పుణ్యము", "పుణ్యం"],
+    yagnam: ["యజ్ఞము", "యజ్ఞములు"],
+    yajnam: ["యజ్ఞము", "యజ్ఞములు"],
+    mantram: ["మంత్రము", "మంత్రం"],
+    samsaram: ["సంసారము"],
+    pranayamam: ["ప్రాణాయామము"],
+    yogam: ["యోగము"],
+    yoga: ["యోగము", "యోగం"],
+    satyam: ["సత్యము", "సత్యం"],
+    dharmam: ["ధర్మము", "ధర్మం"],
+    dharma: ["ధర్మము", "ధర్మం"],
+    adharmam: ["అధర్మము"],
+    guruvu: ["గురువు"],
+    guru: ["గురువు"],
+    shishyudu: ["శిష్యుడు"],
+    sariram: ["శరీరము"],
+    shareeram: ["శరీరము"],
+    deham: ["దేహము", "శరీరము"],
+    body: ["శరీరము", "దేహము"],
+    indriyalu: ["ఇంద్రియములు"],
+    trigunalu: ["త్రిగుణములు"],
+    sattva: ["సత్వ", "సత్వగుణము"],
+    rajas: ["రజో", "రజోగుణము"],
+    tamas: ["తమో", "తమోగుణము"],
+    vedam: ["వేదము", "వేదములు"],
+    shanti: ["శాంతి"],
+    peace: ["శాంతి"],
+    prema: ["ప్రేమ"],
+    jeevudu: ["జీవుడు"],
+    prapancham: ["ప్రపంచము"],
+    sukham: ["సుఖము"],
+    dukkham: ["దుఃఖము"]
+  };
+
   const store = {
     ready: false,
+    edgeGemini: false,
     loadingPromise: null,
     books: [],
     booksById: new Map(),
@@ -219,17 +308,53 @@
     }
   }
 
+  async function checkEdgeConfig() {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 2000);
+      const res = await fetch("/api/edge-config", { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        store.edgeGemini = Boolean(data?.edge_gemini);
+        return store.edgeGemini;
+      }
+    } catch {
+      // ignore on pure static/local servers
+    }
+    store.edgeGemini = false;
+    return false;
+  }
+
+  function hasEdgeGemini() {
+    return store.edgeGemini;
+  }
+
+  function isAiReady(apiKey) {
+    return Boolean((apiKey && apiKey.trim()) || store.edgeGemini);
+  }
+
   function cleanTerms(query) {
     const matches = (query || "").match(/[\u0c00-\u0c7fa-zA-Z0-9]+/g) || [];
     const seen = new Set();
     const out = [];
+    const addTerm = (t) => {
+      const low = (t || "").toLowerCase();
+      if (!low || seen.has(low)) return;
+      seen.add(low);
+      out.push(low);
+    };
+
     for (const token of matches) {
       if (token.length < 2) continue;
       const low = token.toLowerCase();
-      if (STOPWORDS.has(low) || seen.has(low)) continue;
-      seen.add(low);
-      out.push(low);
-      if (out.length >= 10) break;
+      if (STOPWORDS.has(low)) continue;
+      const mapped = ROMAN_TO_TELUGU[low];
+      if (mapped) {
+        for (const te of mapped) addTerm(te);
+      }
+      addTerm(low);
+      if (out.length >= 14) break;
     }
     return out;
   }
@@ -364,11 +489,25 @@
   }
 
   async function callGeminiJson(modelList, apiKey, payload, scope = "qa") {
+    const cleanKey = (apiKey || "").trim();
+    if (!cleanKey && store.edgeGemini) {
+      const res = await fetch("/api/edge-gemini", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scope, payload }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.detail || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
     const cached = preferredModel[scope];
     const ordered = cached ? [cached, ...modelList.filter((m) => m !== cached)] : modelList;
     let lastErr = null;
     for (const model of ordered) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cleanKey)}`;
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -398,7 +537,7 @@
   }
 
   async function expandSearchTerms(question, apiKey) {
-    if (!apiKey) return [];
+    if (!isAiReady(apiKey)) return [];
     try {
       const resp = await callGeminiJson(QA_MODELS, apiKey, {
         contents: [
@@ -406,8 +545,8 @@
             parts: [
               {
                 text:
-                  "For this spiritual/devotional question about Thraitha Siddhantham Telugu books, " +
-                  "give 5 to 7 Telugu keywords or synonyms (comma-separated, no explanation):\n" +
+                  "For this spiritual/devotional question (could be English, Romanized Telugu/Tanglish, or Telugu script) about Thraitha Siddhantham Telugu books, " +
+                  "give 5 to 8 relevant Telugu script keywords or synonyms (comma-separated Telugu words only, no explanation):\n" +
                   `Question: ${question}`,
               },
             ],
@@ -415,7 +554,7 @@
         ],
       });
       const raw = extractGeminiText(resp);
-      return cleanTerms(raw).slice(0, 7);
+      return cleanTerms(raw).slice(0, 8);
     } catch {
       return [];
     }
@@ -438,12 +577,13 @@
       };
     }
 
+    const aiAvailable = isAiReady(apiKey);
     const terms = cleanTerms(question);
-    const expanded = apiKey ? await expandSearchTerms(question, apiKey) : [];
+    const expanded = aiAvailable ? await expandSearchTerms(question, apiKey) : [];
     const picked = searchChunks(terms, expanded, topK);
 
     if (!picked.length) {
-      const msg = "మీ ప్రశ్నకు సరిపడే అంశాలు ఈ గ్రంథాలలో కనబడలేదు. దయచేసి వేరే తెలుగు పదాలతో ప్రయత్నించండి.";
+      const msg = "మీ ప్రశ్నకు సరిపడే అంశాలు ఈ గ్రంథాలలో కనబడలేదు. దయచేసి తెలుగు పదాలతో (లేదా స్పష్టమైన ఇంగ్లీష్ పదాలతో) ప్రయత్నించండి.";
       return {
         answer_telugu: msg,
         spoken_reply: msg,
@@ -463,7 +603,7 @@
       excerpt: quote || makeExcerpt(entry.chunk.content),
     });
 
-    if (apiKey) {
+    if (aiAvailable) {
       try {
         const contextBlob = picked
           .map((e, idx) => {
@@ -592,11 +732,25 @@
   }
 
   async function synthesizeSpeech(text, voiceName, apiKey) {
-    if (!apiKey) throw new Error("Gemini API Key ఇవ్వలేదు");
+    if (!isAiReady(apiKey)) throw new Error("Gemini API Key ఇవ్వలేదు");
     const clean = (text || "").replace(/[*#_`]+/g, " ").replace(/\[REF\s*\d+]/g, "").trim().slice(0, 1200);
     if (!clean) throw new Error("ఖాళీ టెక్స్ట్");
 
-    const resp = await callGeminiJson(TTS_MODELS, apiKey, {
+    const cleanKey = (apiKey || "").trim();
+    if (!cleanKey && store.edgeGemini) {
+      const res = await fetch("/api/edge-tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: clean, voice_name: voiceName || "Kore" }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.detail || `HTTP ${res.status}`);
+      }
+      return await res.blob();
+    }
+
+    const resp = await callGeminiJson(TTS_MODELS, cleanKey, {
       contents: [{ parts: [{ text: clean }] }],
       generationConfig: {
         responseModalities: ["AUDIO"],
@@ -663,7 +817,7 @@
   }
 
   async function transcribeAudio(blob, apiKey) {
-    if (!apiKey) {
+    if (!isAiReady(apiKey)) {
       throw new Error("ఈ బ్రౌజర్‌లో లైవ్ వాయిస్ టైపింగ్ అందుబాటులో లేదు. ⚙ సెట్టింగ్‌లలో Gemini API Key ఇవ్వండి లేదా టైప్ చేయండి.");
     }
     const buf = await blob.arrayBuffer();
@@ -692,6 +846,9 @@
 
   window.GranthaluStandalone = {
     ensureReady,
+    checkEdgeConfig,
+    hasEdgeGemini,
+    isAiReady,
     listBooks,
     getBook,
     getBookChunks,

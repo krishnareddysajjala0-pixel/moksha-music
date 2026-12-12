@@ -234,14 +234,41 @@ class LocalLibraryDb(private val context: Context) {
         return total to out
     }
 
+    private val romanToTelugu = mapOf(
+        "buddi" to listOf("బుద్ధి", "బుద్ది"),
+        "buddhi" to listOf("బుద్ధి"),
+        "budhi" to listOf("బుద్ధి"),
+        "manasu" to listOf("మనస్సు", "మనసు"),
+        "chittam" to listOf("చిత్తము"),
+        "aham" to listOf("అహము", "అహంకారము"),
+        "atma" to listOf("ఆత్మ"),
+        "jeevatma" to listOf("జీవాత్మ"),
+        "paramatma" to listOf("పరమాత్మ"),
+        "devudu" to listOf("దేవుడు", "భగవంతుడు"),
+        "karma" to listOf("కర్మ", "కర్మము"),
+        "gnanam" to listOf("జ్ఞానము"),
+        "jnanam" to listOf("జ్ఞానము"),
+        "bhakti" to listOf("భక్తి"),
+        "moksham" to listOf("మోక్షము"),
+        "dhyanam" to listOf("ధ్యానము"),
+        "thraitham" to listOf("త్రైత"),
+        "bhagavadgita" to listOf("భగవద్గీత"),
+        "yagnam" to listOf("యజ్ఞము", "యజ్ఞములు"),
+        "dharmam" to listOf("ధర్మము"),
+        "guruvu" to listOf("గురువు"),
+        "guru" to listOf("గురువు")
+    )
+
     fun cleanTerms(query: String): List<String> {
         val regex = Regex("[\\u0c00-\\u0c7fa-zA-Z0-9]+")
         val seen = linkedSetOf<String>()
         for (m in regex.findAll(query)) {
             val tok = m.value
-            if (tok.length >= 2 && tok.lowercase() !in stopwords) {
+            val low = tok.lowercase()
+            if (tok.length >= 2 && low !in stopwords) {
+                romanToTelugu[low]?.forEach { seen.add(it) }
                 seen.add(tok)
-                if (seen.size >= 10) break
+                if (seen.size >= 12) break
             }
         }
         return seen.toList()

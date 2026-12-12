@@ -68,6 +68,11 @@ class BackendTestCase(unittest.TestCase):
         self.assertIn("ప్రబోధ", titles)
         self.assertIn("త్రైత సిద్ధాంతము", titles)
 
+    def test_romanized_tanglish_search_finds_telugu(self) -> None:
+        r = self.client.post("/api/ask", json={"question": "jeevatma paramatma"})
+        self.assertEqual(r.status_code, 200)
+        self.assertGreaterEqual(len(r.json()["references"]), 1)
+
     def test_read_book_voice_intent(self) -> None:
         r = self.client.post("/api/ask", json={"question": "ప్రబోధ పుస్తకం బిగ్గరగా చదివి వినిపించు"})
         self.assertEqual(r.status_code, 200)

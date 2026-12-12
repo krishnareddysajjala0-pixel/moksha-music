@@ -917,6 +917,7 @@ private fun ServerSettingsDialog(
     var draftEngine by remember { mutableStateOf(currentVoiceEngine) }
     var draftVoice by remember { mutableStateOf(currentGeminiVoice) }
     var shaCopied by remember { mutableStateOf(false) }
+    var showGuide by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -961,14 +962,30 @@ private fun ServerSettingsDialog(
                             )
                             Text("Package: $appPackageName", style = MaterialTheme.typography.bodySmall)
                             Text("SHA-1: $appSha1", style = MaterialTheme.typography.bodySmall)
-                            TextButton(
-                                onClick = {
-                                    clipboard.setText(AnnotatedString(appSha1))
-                                    shaCopied = true
-                                },
-                                contentPadding = PaddingValues(horizontal = 4.dp)
-                            ) {
-                                Text(if (shaCopied) "SHA-1 కాపీ అయింది ✓" else "SHA-1 కాపీ చేయి")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(appSha1))
+                                        shaCopied = true
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 4.dp)
+                                ) {
+                                    Text(if (shaCopied) "SHA-1 కాపీ అయింది ✓" else "SHA-1 కాపీ చేయి")
+                                }
+                                TextButton(
+                                    onClick = { showGuide = !showGuide },
+                                    contentPadding = PaddingValues(horizontal = 4.dp)
+                                ) {
+                                    Text(if (showGuide) "గైడ్ మూసివేయి ▲" else "📖 సెటప్ గైడ్ ▼")
+                                }
+                            }
+                            if (showGuide) {
+                                Text(
+                                    "1) aistudio.google.com/apikey లో 'Create API key' నొక్కి Key కాపీ చేసి పై బాక్స్‌లో పేస్ట్ చేయండి.\n" +
+                                        "2) Google Cloud Console -> Credentials లో ఆ Key కి 'Android apps' Restriction పెట్టి పై Package + SHA-1 ఇవ్వండి.\n" +
+                                        "3) క్రింద 'Gemini AI వాయిస్' ఎంచుకొని 'సేవ్ చేయి' నొక్కండి.",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                             }
                         }
                     }

@@ -75,19 +75,56 @@ class _GeminiGroundedOutput(BaseModel):
     selected_refs: list[_GeminiRefPick] = Field(default_factory=list)
 
 
+_ROMAN_TO_TELUGU: dict[str, tuple[str, ...]] = {
+    "buddi": ("బుద్ధి", "బుద్ది"),
+    "buddhi": ("బుద్ధి",),
+    "budhi": ("బుద్ధి",),
+    "intellect": ("బుద్ధి", "వివేకము"),
+    "manasu": ("మనస్సు", "మనసు"),
+    "manassu": ("మనస్సు",),
+    "mind": ("మనస్సు", "మనసు"),
+    "chittam": ("చిత్తము", "చిత్తం"),
+    "aham": ("అహము", "అహంకారము"),
+    "ahankaram": ("అహంకారము", "అహము"),
+    "atma": ("ఆత్మ",),
+    "aatma": ("ఆత్మ",),
+    "jeevatma": ("జీవాత్మ",),
+    "paramatma": ("పరమాత్మ",),
+    "devudu": ("దేవుడు", "భగవంతుడు"),
+    "karma": ("కర్మ", "కర్మము"),
+    "gnanam": ("జ్ఞానము", "జ్ఞానం"),
+    "jnanam": ("జ్ఞానము", "జ్ఞానం"),
+    "bhakti": ("భక్తి",),
+    "moksham": ("మోక్షము", "మోక్షం"),
+    "moksha": ("మోక్షము", "మోక్షం"),
+    "dhyanam": ("ధ్యానము", "ధ్యానం"),
+    "thraitham": ("త్రైత", "త్రైత సిద్ధాంతము"),
+    "bhagavadgita": ("భగవద్గీత",),
+    "yagnam": ("యజ్ఞము", "యజ్ఞములు"),
+    "yajnam": ("యజ్ఞము", "యజ్ఞములు"),
+    "dharmam": ("ధర్మము", "ధర్మం"),
+    "guruvu": ("గురువు",),
+    "guru": ("గురువు",),
+}
+
+
 def _clean_terms(query: str) -> list[str]:
     """Extract clean content words/phrases safe for SQLite FTS5 trigram queries."""
     tokens = re.findall(r"[\u0c00-\u0c7fa-zA-Z0-9]+", query)
     kept = [t for t in tokens if len(t) >= 2 and t.lower() not in _STOPWORDS]
-    # Deduplicate preserving order
+    # Deduplicate preserving order and expand common Romanized Telugu words
     seen: set[str] = set()
     out: list[str] = []
     for t in kept:
         low = t.lower()
+        for te in _ROMAN_TO_TELUGU.get(low, ()):
+            if te not in seen:
+                seen.add(te)
+                out.append(te)
         if low not in seen:
             seen.add(low)
             out.append(t)
-    return out[:10]
+    return out[:12]
 
 
 def detect_read_book_intent(conn: sqlite3.Connection, question: str) -> tuple[int, str] | None:

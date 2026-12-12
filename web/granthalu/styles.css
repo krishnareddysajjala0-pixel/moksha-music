@@ -753,6 +753,42 @@ html, body {
   background: var(--primary-soft);
 }
 
+.setup-guide {
+  margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.setup-guide summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.guide-steps {
+  margin: 8px 0 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-steps a {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.guide-steps code {
+  background: var(--primary-soft);
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+}
+
 @media (max-width: 980px) {
   .workspace {
     grid-template-columns: 1fr;

@@ -40,7 +40,7 @@
   }
 
   function useServerNeuralTts() {
-    return state.voiceEngine === "server" && (!state.standaloneMode || Boolean(state.geminiKey));
+    return state.voiceEngine === "server" && (!state.standaloneMode || standalone()?.isAiReady(state.geminiKey));
   }
 
   // DOM helpers
@@ -132,13 +132,18 @@
 
     try {
       state.standaloneMode = true;
-      await standalone().ensureReady((msg) => {
-        $("status-subtitle").textContent = msg;
-      });
+      await Promise.all([
+        standalone().checkEdgeConfig(),
+        standalone().ensureReady((msg) => {
+          $("status-subtitle").textContent = msg;
+        }),
+      ]);
       const stats = standalone().getStats();
       state.books = standalone().listBooks(query);
-      const modeLabel = state.geminiKey ? "Gemini AI సిద్ధం" : "ఆఫ్‌లైన్ సెర్చ్ మోడ్";
-      $("status-subtitle").textContent = `${stats.booksCount} గ్రంథాలు • Web Standalone (${modeLabel})`;
+      let modeLabel = "ఆఫ్‌లైన్ శోధన (AI కోసం ⚙ లో Key ఇవ్వండి)";
+      if (standalone().hasEdgeGemini()) modeLabel = "Gemini Cloud AI సిద్ధం";
+      else if (state.geminiKey) modeLabel = "Web Gemini AI సిద్ధం";
+      $("status-subtitle").textContent = `${stats.booksCount} గ్రంథాలు • ${modeLabel}`;
       renderBooksList();
       hideBanner();
     } catch (err) {
@@ -928,14 +933,22 @@
 
     // Browser Offline SpeechSynthesis fallback
     if (!("speechSynthesis" in window)) {
-      showBanner("ఈ బ్రౌజర్‌లో Offline TTS లేదు. సెట్టింగ్‌లలో 'AI తెలుగు వాయిస్' ఎంచుకోండి.");
+      showBanner("ఈ బ్రౌజర్‌లో Offline TTS లేదు. పై కుడి ⚙ సెట్టింగ్‌లలో Gemini API Key ఇవ్వండి.");
+      stopAudio();
+      return;
+    }
+    const availableVoices = window.speechSynthesis.getVoices();
+    const voice = resolveTtsVoice();
+    if (availableVoices.length > 0 && !voice && /[\u0c00-\u0c7f]/.test(sentence)) {
+      showBanner(
+        "ఈ బ్రౌజర్‌లో తెలుగు వాయిస్ లేదు. సహజ AI తెలుగు వాయిస్ & విశ్లేషణ కోసం పై కుడివైపు ⚙ సెట్టింగ్‌లలో Gemini API Key ఇవ్వండి (లేదా Microsoft Edge బ్రౌజర్ వాడండి)."
+      );
       stopAudio();
       return;
     }
     const utt = new SpeechSynthesisUtterance(sentence);
     utt.lang = "te-IN";
     utt.rate = p.rate;
-    const voice = resolveTtsVoice();
     if (voice) utt.voice = voice;
 
     utt.onend = () => {
