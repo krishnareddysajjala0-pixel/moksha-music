@@ -311,6 +311,40 @@
       .hero-card { padding: 12px; }
       .hero-cover { width: 58px; height: 58px; }
     }
+    .pill-btn.top-granthalu {
+      background: linear-gradient(135deg, #8b261d 0%, #d97706 100%);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-weight: 700;
+    }
+    .granthalu-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: #fffbf4;
+      display: flex;
+      flex-direction: column;
+    }
+    .granthalu-overlay.hidden {
+      display: none !important;
+    }
+    .granthalu-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: #181818;
+      color: #fff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      flex-shrink: 0;
+    }
+    .granthalu-frame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #fffbf4;
+    }
   </style>
 </head>
 <body>
@@ -320,6 +354,7 @@
       <h1>Moksha Music</h1>
     </div>
     <div class="header-actions">
+      <button class="pill-btn top-granthalu" id="granthalu-btn" title="99 తెలుగు గ్రంథాలు & AI">📖 గ్రంథాలు AI</button>
       <input id="search" class="search-box" type="search" placeholder="Search songs..." style="display:none;" />
       <button class="pill-btn top-sleep" id="sleep-btn" title="Sleep Timer">🌙 Sleep</button>
       <button class="pill-btn top-eq" id="eq-btn" title="Equalizer & Speed">🎛️ EQ</button>
@@ -608,6 +643,15 @@
         <button class="pill-btn primary" id="lyrics-save-btn">Save</button>
       </div>
     </div>
+  </div>
+
+  <div id="granthalu-overlay" class="granthalu-overlay hidden" role="region" aria-label="తెలుగు గ్రంథాలయ AI">
+    <div class="granthalu-topbar">
+      <button class="pill-btn" id="granthalu-back-btn">🎵 Back to Moksha Music</button>
+      <span style="font-size:0.9rem;font-weight:700;">త్రైత గ్రంథాలయ AI (99 తెలుగు గ్రంథాలు)</span>
+      <button class="pill-btn" id="granthalu-srv-btn" title="Granthalu Backend URL">⚙ Server</button>
+    </div>
+    <iframe id="granthalu-frame" class="granthalu-frame" allow="microphone" title="త్రైత గ్రంథాలయ AI"></iframe>
   </div>
 
   <audio id="audio" crossorigin="anonymous"></audio>
@@ -1456,6 +1500,48 @@
 
     document.getElementById("local-folder-input").onchange = (e) => addFilesAsLocalAlbums(e.target.files, true);
     document.getElementById("local-file-input").onchange = (e) => addFilesAsLocalAlbums(e.target.files, false);
+
+    // Moksha Music <-> Granthalu AI Overlay Integration
+    const granthaluOverlay = document.getElementById("granthalu-overlay");
+    const granthaluFrame = document.getElementById("granthalu-frame");
+    const GRANTHALU_SRV_KEY = "moksha_granthalu_server_url";
+
+    function resolveGranthaluUrl() {
+      const saved = (localStorage.getItem(GRANTHALU_SRV_KEY) || "").trim().replace(/\/+$/, "");
+      if (saved) return `${saved}/granthalu/?apiBase=${encodeURIComponent(saved)}`;
+      if (window.location.protocol.startsWith("http")) {
+        return "/granthalu/";
+      }
+      return "http://127.0.0.1:8000/granthalu/?apiBase=http%3A%2F%2F127.0.0.1%3A8000";
+    }
+
+    document.getElementById("granthalu-btn").onclick = () => {
+      if (!audio.paused) audio.pause();
+      const targetUrl = resolveGranthaluUrl();
+      if (granthaluFrame.getAttribute("data-loaded-url") !== targetUrl) {
+        granthaluFrame.src = targetUrl;
+        granthaluFrame.setAttribute("data-loaded-url", targetUrl);
+      }
+      granthaluOverlay.classList.remove("hidden");
+    };
+
+    document.getElementById("granthalu-back-btn").onclick = () => {
+      granthaluOverlay.classList.add("hidden");
+    };
+
+    document.getElementById("granthalu-srv-btn").onclick = () => {
+      const cur = localStorage.getItem(GRANTHALU_SRV_KEY) || "";
+      const next = prompt(
+        "Granthalu AI Backend URL ఇవ్వండి (ఇదే సర్వర్ అయితే ఖాళీగా ఉంచండి):",
+        cur
+      );
+      if (next !== null) {
+        localStorage.setItem(GRANTHALU_SRV_KEY, next.trim());
+        const targetUrl = resolveGranthaluUrl();
+        granthaluFrame.src = targetUrl;
+        granthaluFrame.setAttribute("data-loaded-url", targetUrl);
+      }
+    };
 
     Promise.all([restoreLocalAlbumsFromDb(), refreshOfflineCacheIndex()]).then(loadCatalog);
   </script>

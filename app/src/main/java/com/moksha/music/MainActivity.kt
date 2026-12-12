@@ -12,17 +12,40 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.moksha.music.ui.MusicScreen
 import com.moksha.music.ui.MusicViewModel
 import com.moksha.music.ui.theme.MokshaMusicTheme
+import com.thraitha.granthalu.ui.MainScreen as GranthaluMainScreen
+import com.thraitha.granthalu.ui.MainViewModel as GranthaluViewModel
+import com.thraitha.granthalu.ui.ThraithaTheme
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MusicViewModel by viewModels()
+    private val granthaluViewModel: GranthaluViewModel by viewModels()
+    private var showGranthaluAi by mutableStateOf(false)
     private var pendingLocalAlbumName: String = "My Local Album"
+
+    private val recordVoicePermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            granthaluViewModel.startVoiceInput()
+        }
+    }
+
+    private val pickGranthaluDocumentLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            granthaluViewModel.uploadBookUri(uri)
+        }
+    }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -54,6 +77,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        showGranthaluAi = intent?.getBooleanExtra("open_granthalu", false) == true
+        granthaluViewModel.onAudioWillPlay = {
+            if (viewModel.uiState.value.isPlaying) {
+                viewModel.togglePlayPause()
+            }
+        }
         WindowCompat.setDecorFitsSystemWindows(window, true)
         requestNotificationPermissionIfNeeded()
         autoScanDeviceAudioIfPermitted()
@@ -120,7 +149,31 @@ class MainActivity : ComponentActivity() {
                     onStartSleepTimer = viewModel::startSleepTimer,
                     onSleepAfterCurrentTrack = viewModel::setSleepAfterCurrentTrack,
                     onSaveCustomLyrics = viewModel::saveCustomLyrics,
-                    onDismissStatus = viewModel::clearStatusMessage
+                    onDismissStatus = viewModel::clearStatusMessage,
+                    showGranthaluAi = showGranthaluAi,
+                    onOpenGranthaluAi = { showGranthaluAi = true },
+                    onCloseGranthaluAi = { showGranthaluAi = false },
+                    granthaluContent = {
+                        ThraithaTheme {
+                            GranthaluMainScreen(
+                                vm = granthaluViewModel,
+                                onRequestAudioAndStartVoice = {
+                                    val hasAudio = ContextCompat.checkSelfPermission(
+                                        this, Manifest.permission.RECORD_AUDIO
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (hasAudio) {
+                                        granthaluViewModel.startVoiceInput()
+                                    } else {
+                                        recordVoicePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    }
+                                },
+                                onPickUploadFile = {
+                                    pickGranthaluDocumentLauncher.launch(arrayOf("application/pdf", "text/plain"))
+                                },
+                                onBackToMusic = { showGranthaluAi = false }
+                            )
+                        }
+                    }
                 )
             }
         }

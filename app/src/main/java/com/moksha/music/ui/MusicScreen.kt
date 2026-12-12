@@ -1,5 +1,6 @@
 package com.moksha.music.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -166,8 +167,17 @@ fun MusicScreen(
     onStartSleepTimer: (Int) -> Unit,
     onSleepAfterCurrentTrack: () -> Unit,
     onSaveCustomLyrics: (trackId: String, lyrics: String) -> Unit,
-    onDismissStatus: () -> Unit
+    onDismissStatus: () -> Unit,
+    showGranthaluAi: Boolean = false,
+    onOpenGranthaluAi: () -> Unit = {},
+    onCloseGranthaluAi: () -> Unit = {},
+    granthaluContent: @Composable () -> Unit = {}
 ) {
+    if (showGranthaluAi) {
+        BackHandler { onCloseGranthaluAi() }
+        granthaluContent()
+        return
+    }
     var showStorageDialog by remember { mutableStateOf(false) }
     var showNewLocalAlbumDialog by remember { mutableStateOf(false) }
     var newLocalAlbumName by remember { mutableStateOf("My Local Album") }
@@ -211,6 +221,22 @@ fun MusicScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 actions = {
+                    FilledTonalButton(
+                        onClick = onOpenGranthaluAi,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = Color(0xFF8B261D),
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(
+                            Icons.Rounded.MenuBook,
+                            contentDescription = "గ్రంథాలు AI",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("AI", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
                     IconButton(onClick = { showSleepTimerDialog = true }) {
                         Icon(
                             Icons.Rounded.Bedtime,
