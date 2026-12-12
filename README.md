@@ -13,7 +13,7 @@
 
 ---
 
-## 2. Standalone Android App (`app/`, Package: `com.moksha.music`, `1.1.0` / `versionCode = 3`)
+## 2. Standalone Android App (`app/`, Package: `com.moksha.music`, `1.1.0` / `versionCode = 4`)
 
 * 99 తెలుగు గ్రంథాలు యాప్ లోపలే (`app/src/main/assets/granthalu.db.gz`, ~10 MB) ఉన్నాయి — PC సర్వర్ లేకపోయినా ఆఫ్‌లైన్ పఠనం, శోధన, ఫోన్ TTS పనిచేస్తాయి.
 * **Moksha Music** పై బార్‌లోని **`📖 AI`** బటన్ నొక్కగానే తెలుగు గ్రంథాలయ AI ఓపెన్ అవుతుంది (మ్యూజిక్ ఆటోమేటిక్‌గా పాజ్ అవుతుంది; `←` లేదా ఫోన్ Back బటన్‌తో తిరిగి Moksha Music కి రావచ్చు).
