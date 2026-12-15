@@ -70,8 +70,36 @@ data class PlaybackState(
     val isBookMode: Boolean = false,
     val bookId: Int? = null,
     val bookTitle: String = "",
+    val bookTotalChars: Int = 0,
     val currentChunkIndex: Int = 0,
     val totalChunks: Int = 0,
     val speechRate: Float = 1.0f,
     val statusNote: String = ""
+)
+
+data class BookmarkEntry(
+    val bookId: Int,
+    val bookNumber: Int?,
+    val bookTitle: String,
+    val chunkIndex: Int,
+    val heading: String,
+    val excerpt: String,
+    val note: String = ""
+)
+
+data class LastReadEntry(
+    val bookId: Int,
+    val bookNumber: Int?,
+    val bookTitle: String,
+    val chunkIndex: Int,
+    val totalChunks: Int
+)
+
+data class DailyWisdom(
+    val date: String,
+    val bookId: Int,
+    val bookNumber: Int?,
+    val bookTitle: String,
+    val chunkIndex: Int,
+    val quote: String
 )

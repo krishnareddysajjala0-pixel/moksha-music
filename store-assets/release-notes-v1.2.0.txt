@@ -1,0 +1,19 @@
+<en-US>
+v1.2.0 (versionCode 6)
+• Sarvam AI Telugu suite: Bulbul v4 voices (Tarun, Kavitha, Pooja), 105B Telugu Q&A, Saaras v3 voice search
+• Clear Sarvam & Gemini API Key settings with AI engine selector
+• Book reading time estimates & draggable time seek slider
+• Daily Wisdom, bookmarks, continue reading, topic cards & sleep timer
+• Moksha Music sound recorder (save & share)
+• Refined Light Mode colors & wider device support
+</en-US>
+
+<te-IN>
+v1.2.0 (versionCode 6)
+• Sarvam AI తెలుగు సూట్: Bulbul v4 కథన స్వరాలు (Tarun, Kavitha, Pooja), 105B తెలుగు Q&A, Saaras v3 వాయిస్ సెర్చ్
+• సెట్టింగ్‌లలో Sarvam & Gemini API Keys మరియు AI ఇంజిన్ ఎంపిక
+• పుస్తకం మొత్తం సమయం & సమయానికి జంపే స్లైడర్
+• నేటి జ్ఞాన వాక్యం, బుక్‌మార్క్‌లు, చివరిగా చదివిన చోటు & స్లీప్ టైమర్
+• Moksha Music లో సౌండ్ రికార్డర్ (సేవ్ & షేర్)
+• సుందరమైన లైట్ మోడ్ రంగులు & మరిన్ని ఫోన్‌లకు సపోర్ట్
+</te-IN>

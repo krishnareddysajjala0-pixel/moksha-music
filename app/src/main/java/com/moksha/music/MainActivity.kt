@@ -154,9 +154,11 @@ class MainActivity : ComponentActivity() {
                     onOpenGranthaluAi = { showGranthaluAi = true },
                     onCloseGranthaluAi = { showGranthaluAi = false },
                     granthaluContent = {
-                        ThraithaTheme {
+                        ThraithaTheme(darkTheme = state.isDarkTheme) {
                             GranthaluMainScreen(
                                 vm = granthaluViewModel,
+                                isDarkTheme = state.isDarkTheme,
+                                onToggleTheme = viewModel::toggleTheme,
                                 onRequestAudioAndStartVoice = {
                                     val hasAudio = ContextCompat.checkSelfPermission(
                                         this, Manifest.permission.RECORD_AUDIO

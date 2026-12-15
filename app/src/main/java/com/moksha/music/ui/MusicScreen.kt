@@ -1,6 +1,13 @@
 package com.moksha.music.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -191,6 +198,13 @@ fun MusicScreen(
     var showRecentDialog by remember { mutableStateOf(false) }
     var showSearchBar by remember { mutableStateOf(false) }
     var lyricsDialogTrack by remember { mutableStateOf<Track?>(null) }
+    var showRecorderDialog by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val micPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) showRecorderDialog = true
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -236,6 +250,21 @@ fun MusicScreen(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text("AI", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
+                    IconButton(onClick = {
+                        val hasMic = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                        if (hasMic) {
+                            if (state.isPlaying) onTogglePlayPause()
+                            showRecorderDialog = true
+                        } else {
+                            micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        }
+                    }) {
+                        Icon(
+                            Icons.Rounded.Mic,
+                            contentDescription = "Record Audio",
+                            tint = Color(0xFFEF4444)
+                        )
                     }
                     IconButton(onClick = { showSleepTimerDialog = true }) {
                         Icon(
@@ -718,6 +747,15 @@ fun MusicScreen(
             onOpenEq = { showEqDialog = true },
             onOpenSleepTimer = { showSleepTimerDialog = true },
             onOpenLyrics = { state.currentTrack?.let { lyricsDialogTrack = it } }
+        )
+    }
+
+    if (showRecorderDialog) {
+        AudioRecorderDialog(
+            onDismiss = { showRecorderDialog = false },
+            onSavedToLibrary = {
+                onScanDeviceAudio()
+            }
         )
     }
 

@@ -35,10 +35,9 @@ class GeminiDirectClient(private val context: Context) {
     )
 
     private val ttsModels = listOf(
-        "gemini-3.8-flash-tts",
         "gemini-3.8-flash-lite-tts",
-        "gemini-3.1-flash-tts-preview",
-        "gemini-2.5-flash-preview-tts"
+        "gemini-3.8-flash-tts",
+        "gemini-3.1-flash-tts-preview"
     )
 
     @Volatile private var preferredQaModel: String? = null
@@ -136,12 +135,21 @@ class GeminiDirectClient(private val context: Context) {
     fun answerGroundedQuestion(
         question: String,
         chunks: List<LocalRetrievedChunk>,
-        apiKey: String
+        apiKey: String,
+        history: List<Pair<Boolean, String>> = emptyList()
     ): AskResult {
         val contextBlob = chunks.mapIndexed { idx, ch ->
             val loc = listOf(ch.bookTitle, ch.heading, ch.pageLabel).filter { it.isNotBlank() }.joinToString(" | ")
             "[REF $idx] ($loc)\n${ch.content}"
         }.joinToString("\n\n---\n\n")
+
+        val histBlock = if (history.isNotEmpty()) {
+            "మునుపటి సంభాషణ:\n" + history.takeLast(4).joinToString("\n") { (isUser, txt) ->
+                "${if (isUser) "యూజర్" else "AI"}: ${txt.take(260)}"
+            } + "\n\n"
+        } else {
+            ""
+        }
 
         val prompt = """
             మీరు త్రైత సిద్ధాంత తెలుగు ఆధ్యాత్మిక గ్రంథాలపై లోతైన అవగాహన ఉన్న సహాయక AI గురువు.
@@ -150,8 +158,9 @@ class GeminiDirectClient(private val context: Context) {
             2. బయటి ఊహలు కలపకండి. సమాధానం ఈ గ్రంథాలలో లేకపోతే లేదని నిజాయితీగా చెప్పండి.
             3. spoken_reply లో markdown (*, #, బ్రాకెట్లు, [REF 0]) లేకుండా Android వాయిస్ సహజంగా చదివేలా సరళమైన తెలుగు వాక్యాలు ఇవ్వండి.
             4. selected_refs లో సమాధానానికి ఆధారమైన REF సంఖ్యలను (ref_index) మరియు ఆ భాగంలోని చిన్న తెలుగు వాక్యాన్ని (quote) ఇవ్వండి.
+            5. మునుపటి సంభాషణ ఉంటే దానికి అనుగుణంగా కొనసాగింపు సమాధానం ఇవ్వండి.
 
-            ప్రశ్న: $question
+            ${histBlock}ప్రశ్న: $question
 
             గ్రంథ భాగాలు:
             $contextBlob
