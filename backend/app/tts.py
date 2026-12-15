@@ -242,12 +242,54 @@ def synthesize_telugu_speech(
     return result
 
 
-def transcribe_telugu_audio(audio_bytes: bytes, mime_type: str, settings: Settings) -> str:
-    """Transcribe Telugu spoken audio into clean Telugu Unicode text using Gemini."""
+def _transcribe_with_sarvam(audio_bytes: bytes, mime_type: str, api_key: str) -> str:
+    """Transcribe spoken Telugu audio quickly via Sarvam AI saaras:v3."""
+    ext = "webm"
+    low = (mime_type or "").lower()
+    if "wav" in low:
+        ext = "wav"
+    elif "mp3" in low or "mpeg" in low:
+        ext = "mp3"
+    elif "ogg" in low:
+        ext = "ogg"
+    elif "mp4" in low or "m4a" in low:
+        ext = "m4a"
+
+    with httpx.Client(timeout=25.0) as client:
+        res = client.post(
+            "https://api.sarvam.ai/speech-to-text",
+            headers={"api-subscription-key": api_key},
+            files={"file": (f"question.{ext}", audio_bytes, mime_type or "audio/webm")},
+            data={"model": "saaras:v3", "mode": "transcribe", "language_code": "te-IN"},
+        )
+        if res.status_code >= 400:
+            raise RuntimeError(f"Sarvam STT HTTP {res.status_code}: {res.text[:160]}")
+        data = res.json()
+    return (data.get("transcript") or "").strip()
+
+
+def transcribe_telugu_audio(
+    audio_bytes: bytes,
+    mime_type: str,
+    settings: Settings,
+    sarvam_api_key: str = "",
+) -> str:
+    """Transcribe Telugu spoken audio via Sarvam AI saaras:v3 (fast & native) with Gemini fallback."""
     if not audio_bytes:
         raise ValueError("ఖాళీ ఆడియో రికార్డు అయింది.")
+
+    sar_key = (sarvam_api_key or "").strip() or settings.sarvam_api_key
+    if sar_key:
+        try:
+            text = _transcribe_with_sarvam(audio_bytes, mime_type, sar_key)
+            if text:
+                return text
+        except Exception:
+            if not settings.has_gemini_key:
+                raise
+
     if not settings.has_gemini_key:
-        raise ValueError("సర్వర్‌లో GEMINI_API_KEY సెట్ చేసినప్పుడు మాత్రమే ఆడియో ట్రాన్‌స్క్రిప్షన్ పనిచేస్తుంది.")
+        raise ValueError("వాయిస్ గుర్తింపు కోసం సెట్టింగ్‌లలో Sarvam API Key లేదా Gemini API Key ఇవ్వండి.")
 
     from google.genai import types
 

@@ -97,6 +97,7 @@ class AskRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=1000)
     top_k: int = Field(default=12, ge=1, le=25)
     history: list[dict[str, str]] = Field(default_factory=list, max_length=8)
+    ai_provider: str = Field(default="auto")
 
 
 @app.get("/api/daily-wisdom")
@@ -154,6 +155,7 @@ def health() -> dict[str, Any]:
         "chunks_count": chunks_count,
         "embeddings_count": emb_count,
         "gemini_configured": settings.has_gemini_key,
+        "sarvam_configured": settings.has_sarvam_key,
         "model": settings.gemini_model,
     }
 
@@ -238,10 +240,21 @@ def get_book_chunks(
 
 
 @app.post("/api/ask", response_model=AskResponse)
-def ask(req: AskRequest) -> AskResponse:
+def ask(
+    req: AskRequest,
+    x_sarvam_key: str | None = Header(default=None, alias="X-Sarvam-Key"),
+) -> AskResponse:
     settings = get_settings()
     with get_conn(settings.db_path) as conn:
-        return answer_question(conn, req.question.strip(), settings, top_k=req.top_k, history=req.history)
+        return answer_question(
+            conn,
+            req.question.strip(),
+            settings,
+            top_k=req.top_k,
+            history=req.history,
+            ai_provider=req.ai_provider,
+            sarvam_api_key=(x_sarvam_key or "").strip(),
+        )
 
 
 @app.post("/api/tts")
@@ -267,12 +280,20 @@ def text_to_speech(
 
 
 @app.post("/api/stt")
-async def speech_to_text(audio: UploadFile = File(...)) -> dict[str, str]:
-    """Transcribe spoken Telugu audio into text via Gemini multimodal."""
+async def speech_to_text(
+    audio: UploadFile = File(...),
+    x_sarvam_key: str | None = Header(default=None, alias="X-Sarvam-Key"),
+) -> dict[str, str]:
+    """Transcribe spoken Telugu audio into text via Sarvam AI saaras:v3 (with Gemini fallback)."""
     settings = get_settings()
     raw = await audio.read()
     try:
-        text = transcribe_telugu_audio(raw, audio.content_type or "audio/webm", settings)
+        text = transcribe_telugu_audio(
+            raw,
+            audio.content_type or "audio/webm",
+            settings,
+            sarvam_api_key=(x_sarvam_key or "").strip(),
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:

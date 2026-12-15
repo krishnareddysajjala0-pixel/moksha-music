@@ -41,6 +41,7 @@
       abortCtrl: null,
     },
     voiceEngine: localStorage.getItem("thraitha_voice_engine") || "sarvam",
+    aiProvider: localStorage.getItem("thraitha_ai_provider") || "auto",
     edgeVoice: localStorage.getItem("thraitha_edge_voice") || "te-IN-MohanNeural",
     sarvamKey: (localStorage.getItem("thraitha_sarvam_api_key") || "").trim(),
     sarvamVoice: localStorage.getItem("thraitha_sarvam_voice") || "tarun_te_narration",
@@ -139,7 +140,10 @@
         backendOk = true;
         state.standaloneMode = false;
         const booksRes = await apiJson(`/api/books?q=${encodeURIComponent(query)}`);
-        const aiMode = health.gemini_configured ? "Gemini AI సిద్ధం" : "కీవర్డ్ సెర్చ్ మోడ్";
+        const aiModes = [];
+        if (health.sarvam_configured || state.sarvamKey) aiModes.push("Sarvam AI");
+        if (health.gemini_configured || state.geminiKey) aiModes.push("Gemini AI");
+        const aiMode = aiModes.length ? `${aiModes.join(" + ")} సిద్ధం` : "కీవర్డ్ సెర్చ్ మోడ్";
         $("status-subtitle").textContent = `${health.books_count} గ్రంథాలు • ${aiMode}`;
         state.books = booksRes.books || [];
         renderBooksList();
@@ -171,7 +175,8 @@
       const stats = standalone().getStats();
       state.books = standalone().listBooks(query);
       let modeLabel = "ఆఫ్‌లైన్ శోధన (AI కోసం ⚙ లో Key ఇవ్వండి)";
-      if (standalone().hasEdgeGemini()) modeLabel = "Gemini Cloud AI సిద్ధం";
+      if (standalone().hasEdgeSarvam() || state.sarvamKey) modeLabel = "Sarvam AI సిద్ధం";
+      else if (standalone().hasEdgeGemini()) modeLabel = "Gemini Cloud AI సిద్ధం";
       else if (state.geminiKey) modeLabel = "Web Gemini AI సిద్ధం";
       $("status-subtitle").textContent = `${stats.booksCount} గ్రంథాలు • ${modeLabel}`;
       renderBooksList();
@@ -625,12 +630,19 @@
 
     try {
       const histToSend = state.chatHistory.slice(-4);
+      const askHeaders = { "Content-Type": "application/json" };
+      if (state.sarvamKey) askHeaders["X-Sarvam-Key"] = state.sarvamKey;
       const res = state.standaloneMode
-        ? await standalone().askQuestion(q, state.geminiKey, 12, histToSend)
+        ? await standalone().askQuestion(q, state.geminiKey, 12, histToSend, state.sarvamKey, state.aiProvider)
         : await apiJson("/api/ask", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ question: q, top_k: 12, history: histToSend }),
+            headers: askHeaders,
+            body: JSON.stringify({
+              question: q,
+              top_k: 12,
+              history: histToSend,
+              ai_provider: state.aiProvider || "auto",
+            }),
           });
       typing.remove();
 
@@ -871,12 +883,13 @@
         try {
           let res;
           if (state.standaloneMode) {
-            const text = await standalone().transcribeAudio(blob, state.geminiKey);
+            const text = await standalone().transcribeAudio(blob, state.geminiKey, state.sarvamKey);
             res = { text };
           } else {
             const form = new FormData();
             form.append("audio", blob, "question.webm");
-            res = await apiJson("/api/stt", { method: "POST", body: form });
+            const sttHeaders = state.sarvamKey ? { "X-Sarvam-Key": state.sarvamKey } : {};
+            res = await apiJson("/api/stt", { method: "POST", headers: sttHeaders, body: form });
           }
           hideBanner();
           if (res.text) {
@@ -974,6 +987,10 @@
       pill.classList.toggle("active", pill.dataset.voice === chosenVoice);
     });
 
+    const aiProv = $("ai-provider-select")?.value || "auto";
+    document.querySelectorAll("#ai-provider-pills .voice-pill").forEach((pill) => {
+      pill.classList.toggle("active", pill.dataset.provider === aiProv);
+    });
     $("edge-voice-wrap")?.classList.toggle("hidden", engine !== "edge");
     $("sarvam-voice-wrap")?.classList.toggle("hidden", engine !== "sarvam");
     $("gemini-voice-wrap").classList.toggle("hidden", engine !== "server");
@@ -1773,6 +1790,12 @@
         syncVoiceSettingsVisibility();
       });
     });
+    document.querySelectorAll("#ai-provider-pills .voice-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        $("ai-provider-select").value = pill.dataset.provider;
+        syncVoiceSettingsVisibility();
+      });
+    });
     document.querySelectorAll("#edge-voice-pills .voice-pill").forEach((pill) => {
       pill.addEventListener("click", () => {
         $("edge-voice-select").value = pill.dataset.voice;
@@ -1794,6 +1817,7 @@
     $("open-settings-btn").addEventListener("click", () => {
       $("gemini-key-input").value = state.geminiKey;
       $("sarvam-key-input").value = state.sarvamKey;
+      $("ai-provider-select").value = state.aiProvider;
       $("voice-engine-select").value = state.voiceEngine;
       $("edge-voice-select").value = state.edgeVoice;
       $("sarvam-voice-select").value = state.sarvamVoice;
@@ -1807,7 +1831,9 @@
       localStorage.setItem("thraitha_gemini_api_key", state.geminiKey);
       state.sarvamKey = $("sarvam-key-input").value.trim();
       localStorage.setItem("thraitha_sarvam_api_key", state.sarvamKey);
-      state.voiceEngine = $("voice-engine-select").value || "edge";
+      state.aiProvider = $("ai-provider-select").value || "auto";
+      localStorage.setItem("thraitha_ai_provider", state.aiProvider);
+      state.voiceEngine = $("voice-engine-select").value || "sarvam";
       localStorage.setItem("thraitha_voice_engine", state.voiceEngine);
       state.edgeVoice = $("edge-voice-select").value || "te-IN-MohanNeural";
       localStorage.setItem("thraitha_edge_voice", state.edgeVoice);

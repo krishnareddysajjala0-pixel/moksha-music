@@ -1,10 +1,12 @@
 """Hybrid search (SQLite FTS5 trigram + optional Gemini embeddings) and grounded Q&A agent."""
 
 from dataclasses import dataclass
+import json
 import re
 import sqlite3
 from typing import Any
 
+import httpx
 import numpy as np
 from pydantic import BaseModel, Field
 
@@ -402,10 +404,11 @@ def retrieve_diverse_chunks(
     settings: Settings,
     top_k: int = 12,
     max_per_book: int = 2,
+    use_gemini_expand: bool = True,
 ) -> list[RetrievedChunk]:
     """Retrieve relevant passages spread across multiple books using FTS5 + semantic vectors."""
     terms = _clean_terms(question)
-    extra_tel = _expand_query_terms(question, settings)
+    extra_tel = _expand_query_terms(question, settings) if use_gemini_expand else []
     all_terms = list(dict.fromkeys(terms + extra_tel))
     expanded_query = f"{question} {' '.join(extra_tel)}".strip()
 
@@ -437,14 +440,119 @@ _FOLLOWUP_MARKERS = (
 )
 
 
+def _extract_json_object(raw_text: str) -> dict[str, Any]:
+    """Parse JSON safely even if a model wraps output in markdown fences."""
+    cleaned = (raw_text or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    try:
+        obj = json.loads(cleaned)
+        return obj if isinstance(obj, dict) else {}
+    except Exception:
+        m = re.search(r"\{.*\}", cleaned, flags=re.S)
+        if m:
+            obj = json.loads(m.group(0))
+            return obj if isinstance(obj, dict) else {}
+        raise
+
+
+def _ask_with_sarvam_chat(
+    prompt: str,
+    chunks: list[RetrievedChunk],
+    sarvam_key: str,
+) -> AskResponse:
+    """Answer grounded Telugu question using Sarvam AI sarvam-105b (~1.5s native Telugu)."""
+    schema_hint = (
+        "మీరు త్రైత సిద్ధాంత తెలుగు ఆధ్యాత్మిక గ్రంథాలపై నిపుణుడైన AI గురువు. "
+        "యూజర్ ఇచ్చిన [REF N] భాగాలను మాత్రమే ఆధారం చేసుకుని పూర్తి, స్పష్టమైన తెలుగు సమాధానాన్ని JSON ఆబ్జెక్ట్‌గా మాత్రమే ఇవ్వండి. "
+        "JSON కీలు: answer_telugu (పూర్తి వివరణాత్మక తెలుగు సమాధానం), "
+        "spoken_reply (markdown లేకుండా బిగ్గరగా చదవడానికి సహజ తెలుగు వాక్యాలు), "
+        "selected_refs (ఆధారమైన రిఫరెన్స్‌ల జాబితా — ప్రతి దాంట్లో integer ref_index మరియు ఆ భాగంలోని అసలు తెలుగు quote)."
+    )
+    with httpx.Client(timeout=25.0) as client:
+        res = client.post(
+            "https://api.sarvam.ai/v1/chat/completions",
+            headers={
+                "api-subscription-key": sarvam_key,
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": "sarvam-105b",
+                "temperature": 0.2,
+                "max_tokens": 1400,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": schema_hint},
+                    {"role": "user", "content": prompt},
+                ],
+            },
+        )
+        if res.status_code >= 400:
+            raise RuntimeError(f"Sarvam Chat HTTP {res.status_code}: {res.text[:160]}")
+        data = res.json()
+
+    content = data["choices"][0]["message"]["content"]
+    parsed = _extract_json_object(content)
+    answer_te = str(parsed.get("answer_telugu") or "").strip()
+    spoken = str(parsed.get("spoken_reply") or answer_te).strip()
+    if len(answer_te) < 12 or answer_te.strip(".… ") == "":
+        raise ValueError("Empty or placeholder Sarvam Telugu answer")
+
+    refs_out: list[ReferenceOut] = []
+    seen_keys: set[tuple[int, int]] = set()
+    for pick in parsed.get("selected_refs") or []:
+        if not isinstance(pick, dict):
+            continue
+        idx = pick.get("ref_index")
+        if isinstance(idx, int) and 0 <= idx < len(chunks):
+            ch = chunks[idx]
+            key = (ch.book_id, ch.chunk_index)
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            refs_out.append(
+                ReferenceOut(
+                    book_id=ch.book_id,
+                    book_number=ch.book_number,
+                    book_title=ch.book_title,
+                    chunk_index=ch.chunk_index,
+                    heading=ch.heading,
+                    page_label=ch.page_label,
+                    excerpt=str(pick.get("quote") or "").strip() or _make_excerpt(ch.content),
+                )
+            )
+    if not refs_out:
+        refs_out = [
+            ReferenceOut(
+                book_id=c.book_id,
+                book_number=c.book_number,
+                book_title=c.book_title,
+                chunk_index=c.chunk_index,
+                heading=c.heading,
+                page_label=c.page_label,
+                excerpt=_make_excerpt(c.content),
+            )
+            for c in chunks[:5]
+        ]
+    return AskResponse(
+        answer_telugu=answer_te,
+        spoken_reply=spoken,
+        references=refs_out,
+        used_gemini=True,
+    )
+
+
 def answer_question(
     conn: sqlite3.Connection,
     question: str,
     settings: Settings,
     top_k: int = 12,
     history: list[dict[str, str]] | None = None,
+    ai_provider: str = "auto",
+    sarvam_api_key: str = "",
 ) -> AskResponse:
-    """Answer user's devotional question with book references, optional follow-up memory, or launch Read-Aloud mode."""
+    """Answer user's devotional question with book references, follow-up memory, Sarvam/Gemini AI, or Read-Aloud mode."""
     read_match = detect_read_book_intent(conn, question)
     if read_match:
         bid, btitle = read_match
@@ -469,7 +577,15 @@ def answer_question(
             if prev_user:
                 search_query = f"{prev_user} {question}".strip()
 
-    chunks = retrieve_diverse_chunks(conn, search_query, settings, top_k=top_k)
+    sar_key = (sarvam_api_key or "").strip() or settings.sarvam_api_key
+    prov = (ai_provider or "auto").lower().strip()
+    can_sarvam = bool(sar_key) and prov in ("auto", "sarvam")
+    can_gemini = settings.has_gemini_key and prov in ("auto", "gemini")
+
+    # Skip slow Gemini query-expansion call when fast Sarvam is answering (unless question has no Telugu terms)
+    has_telugu = any("\u0c00" <= ch <= "\u0c7f" for ch in search_query)
+    should_expand = can_gemini and not (can_sarvam and has_telugu)
+    chunks = retrieve_diverse_chunks(conn, search_query, settings, top_k=top_k, use_gemini_expand=should_expand)
     if not chunks:
         return AskResponse(
             answer_telugu="క్షమించండి, ఈ ప్రశ్నకు సంబంధించిన సమాచారం ప్రస్తుతం ఉన్న గ్రంథాలలో కనుగొనబడలేదు. దయచేసి వేరే తెలుగు పదాలతో ప్రయత్నించండి.",
@@ -478,8 +594,8 @@ def answer_question(
             used_gemini=False,
         )
 
-    # Fallback when GEMINI_API_KEY is not configured
-    if not settings.has_gemini_key:
+    # Fallback when neither Sarvam nor Gemini API key is configured
+    if not can_sarvam and not can_gemini:
         refs = [
             ReferenceOut(
                 book_id=c.book_id,
@@ -495,7 +611,7 @@ def answer_question(
         titles = ", ".join(dict.fromkeys(r.book_title for r in refs[:4]))
         msg = (
             f"ఈ అంశానికి సంబంధించి {len(refs)} రిఫరెన్సులు ({titles} మొదలైనవి) కనుగొనబడ్డాయి. "
-            "పూర్తి AI విశ్లేషణ కోసం backend/.env లో GEMINI_API_KEY ను సెట్ చేయండి. క్రింది రిఫరెన్సుల నుండి సంబంధిత భాగాలను చూడవచ్చు."
+            "పూర్తి AI విశ్లేషణ కోసం ⚙ సెట్టింగ్‌లలో Sarvam AI Key లేదా Gemini API Key ఇవ్వండి. క్రింది రిఫరెన్సుల నుండి సంబంధిత భాగాలను చూడవచ్చు."
         )
         return AskResponse(
             answer_telugu=msg,
@@ -533,6 +649,31 @@ def answer_question(
         f"ప్రశ్న: {question}\n\n"
         f"గ్రంథ భాగాలు:\n{context_blob}"
     )
+
+    # Try Sarvam AI first (~0.5s native Telugu) when configured and allowed
+    if can_sarvam:
+        try:
+            return _ask_with_sarvam_chat(prompt, chunks, sar_key)
+        except Exception:
+            if not settings.has_gemini_key:
+                refs = [
+                    ReferenceOut(
+                        book_id=c.book_id,
+                        book_number=c.book_number,
+                        book_title=c.book_title,
+                        chunk_index=c.chunk_index,
+                        heading=c.heading,
+                        page_label=c.page_label,
+                        excerpt=_make_excerpt(c.content),
+                    )
+                    for c in chunks[:6]
+                ]
+                return AskResponse(
+                    answer_telugu="Sarvam AI సర్వీస్‌లో తాత్కాలిక సమస్య. క్రింది గ్రంథ భాగాలలో సంబంధిత సమాచారం ఉంది:",
+                    spoken_reply="తాత్కాలిక AI సమస్య వల్ల సరిపోయే పుస్తక రిఫరెన్సులను స్క్రీన్‌పై చూపిస్తున్నాను.",
+                    references=refs,
+                    used_gemini=False,
+                )
 
     try:
         from google import genai

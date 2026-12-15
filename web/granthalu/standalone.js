@@ -112,6 +112,7 @@
   const store = {
     ready: false,
     edgeGemini: false,
+    edgeSarvam: false,
     loadingPromise: null,
     books: [],
     booksById: new Map(),
@@ -317,12 +318,14 @@
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
         store.edgeGemini = Boolean(data?.edge_gemini);
-        return store.edgeGemini;
+        store.edgeSarvam = Boolean(data?.edge_sarvam);
+        return store.edgeGemini || store.edgeSarvam;
       }
     } catch {
       // ignore on pure static/local servers
     }
     store.edgeGemini = false;
+    store.edgeSarvam = false;
     return false;
   }
 
@@ -330,8 +333,12 @@
     return store.edgeGemini;
   }
 
-  function isAiReady(apiKey) {
-    return Boolean((apiKey && apiKey.trim()) || store.edgeGemini);
+  function hasEdgeSarvam() {
+    return store.edgeSarvam;
+  }
+
+  function isAiReady(apiKey, sarvamKey = "") {
+    return Boolean((apiKey && apiKey.trim()) || (sarvamKey && sarvamKey.trim()) || store.edgeGemini || store.edgeSarvam);
   }
 
   function cleanTerms(query) {
@@ -589,7 +596,61 @@
     };
   }
 
-  async function askQuestion(question, apiKey = "", topK = 12, history = []) {
+  function parseJsonLoose(raw) {
+    let cleaned = String(raw || "").trim();
+    if (cleaned.startsWith("```")) {
+      cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+    }
+    try {
+      return JSON.parse(cleaned);
+    } catch {
+      const m = cleaned.match(/\{[\s\S]*\}/);
+      if (m) return JSON.parse(m[0]);
+      throw new Error("Invalid JSON from AI");
+    }
+  }
+
+  async function callSarvamChat(prompt, sarvamKey) {
+    const cleanKey = (sarvamKey || "").trim();
+    const payload = {
+      model: "sarvam-105b",
+      temperature: 0.2,
+      max_tokens: 1400,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content:
+            "మీరు త్రైత సిద్ధాంత తెలుగు ఆధ్యాత్మిక గ్రంథాలపై నిపుణుడైన AI గురువు. యూజర్ ఇచ్చిన [REF N] భాగాలను మాత్రమే ఆధారం చేసుకుని పూర్తి, స్పష్టమైన తెలుగు సమాధానాన్ని JSON ఆబ్జెక్ట్‌గా మాత్రమే ఇవ్వండి. JSON కీలు: answer_telugu (పూర్తి వివరణాత్మక తెలుగు సమాధానం), spoken_reply (markdown లేకుండా సహజ తెలుగు వాక్యాలు), selected_refs (integer ref_index మరియు ఆ భాగంలోని అసలు తెలుగు quote ఉన్న జాబితా).",
+        },
+        { role: "user", content: prompt },
+      ],
+    };
+
+    let res;
+    if (!cleanKey && store.edgeSarvam) {
+      res = await fetch("/api/edge-sarvam-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ payload }),
+      });
+    } else {
+      res = await fetch("https://api.sarvam.ai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "api-subscription-key": cleanKey,
+        },
+        body: JSON.stringify(payload),
+      });
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.detail || data?.error?.message || `Sarvam HTTP ${res.status}`);
+    const content = data?.choices?.[0]?.message?.content || "";
+    return parseJsonLoose(content);
+  }
+
+  async function askQuestion(question, apiKey = "", topK = 12, history = [], sarvamKey = "", aiProvider = "auto") {
     await ensureReady();
     const readBook = detectReadBookIntent(question);
     if (readBook) {
@@ -625,9 +686,15 @@
       }
     }
 
-    const aiAvailable = isAiReady(apiKey);
+    const cleanGem = (apiKey || "").trim();
+    const cleanSar = (sarvamKey || "").trim();
+    const prov = (aiProvider || "auto").toLowerCase();
+    const canSarvam = Boolean(cleanSar || store.edgeSarvam) && (prov === "auto" || prov === "sarvam");
+    const canGemini = Boolean(cleanGem || store.edgeGemini) && (prov === "auto" || prov === "gemini");
+    const hasTelugu = /[\u0c00-\u0c7f]/.test(searchQuery);
+
     const terms = cleanTerms(searchQuery);
-    const expanded = aiAvailable ? await expandSearchTerms(searchQuery, apiKey) : [];
+    const expanded = canGemini && !(canSarvam && hasTelugu) ? await expandSearchTerms(searchQuery, cleanGem) : [];
     const picked = searchChunks(terms, expanded, topK);
     const highlightTerms = [...new Set([...baseTerms, ...terms, ...expanded])].slice(0, 8);
 
@@ -653,34 +720,76 @@
       excerpt: quote || makeExcerpt(entry.chunk.content),
     });
 
-    if (aiAvailable) {
+    const contextBlob = picked
+      .map((e, idx) => {
+        const loc = [e.book.title_te, e.chunk.heading, e.chunk.page_label].filter(Boolean).join(" | ");
+        return `[REF ${idx}] (${loc})\n${e.chunk.content}`;
+      })
+      .join("\n\n---\n\n");
+
+    const histBlock = safeHist.length
+      ? "మునుపటి సంభాషణ:\n" +
+        safeHist
+          .map((h) => `${h.role === "user" ? "యూజర్" : "AI"}: ${String(h.text).slice(0, 260)}`)
+          .join("\n") +
+        "\n\n"
+      : "";
+
+    const prompt =
+      "మీరు త్రైత సిద్ధాంత తెలుగు ఆధ్యాత్మిక గ్రంథాలపై లోతైన అవగాహన ఉన్న సహాయక AI గురువు.\n" +
+      "నియమాలు:\n" +
+      "1. కేవలం క్రింద ఇచ్చిన [REF N] గ్రంథ భాగాల ఆధారంగానే ఖచ్చితమైన, స్పష్టమైన తెలుగు సమాధానం (answer_telugu) ఇవ్వండి.\n" +
+      "2. బయటి ఊహలు కలపకండి. సమాధానం ఈ గ్రంథాలలో లేకపోతే లేదని నిజాయితీగా చెప్పండి.\n" +
+      "3. spoken_reply లో markdown (*, #, బ్రాకెట్లు, [REF 0]) లేకుండా సహజమైన తెలుగు వాక్యాలు ఇవ్వండి.\n" +
+      "4. selected_refs లో సమాధానానికి ఆధారమైన REF సంఖ్యలను (ref_index) మరియు ఆ భాగంలోని చిన్న తెలుగు వాక్యాన్ని (quote) ఇవ్వండి.\n" +
+      "5. మునుపటి సంభాషణ ఉంటే దానికి అనుగుణంగా కొనసాగింపు సమాధానం ఇవ్వండి.\n\n" +
+      `${histBlock}ప్రశ్న: ${question}\n\nగ్రంథ భాగాలు:\n${contextBlob}`;
+
+    const formatParsed = (parsed) => {
+      const seen = new Set();
+      const refsOut = [];
+      for (const pick of parsed.selected_refs || []) {
+        const entry = picked[pick.ref_index];
+        if (!entry) continue;
+        const k = `${entry.book.id}:${entry.chunk.chunk_index}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        refsOut.push(toRef(entry, String(pick.quote || "").trim()));
+      }
+      return {
+        answer_telugu: String(parsed.answer_telugu || "").trim(),
+        spoken_reply: String(parsed.spoken_reply || parsed.answer_telugu || "").trim(),
+        intent: "qa",
+        references: refsOut.length ? refsOut : picked.slice(0, 5).map((e) => toRef(e)),
+        used_gemini: true,
+        search_terms: highlightTerms,
+      };
+    };
+
+    if (canSarvam) {
       try {
-        const contextBlob = picked
-          .map((e, idx) => {
-            const loc = [e.book.title_te, e.chunk.heading, e.chunk.page_label].filter(Boolean).join(" | ");
-            return `[REF ${idx}] (${loc})\n${e.chunk.content}`;
-          })
-          .join("\n\n---\n\n");
+        const parsed = await callSarvamChat(prompt, cleanSar);
+        const out = formatParsed(parsed);
+        if (out.answer_telugu && out.answer_telugu.length >= 12 && out.answer_telugu.replace(/[.…\s]/g, "")) return out;
+      } catch (err) {
+        if (!canGemini) {
+          const refsOut = picked.slice(0, 6).map((e) => toRef(e));
+          const body = refsOut.slice(0, 3).map((r, i) => `[${i + 1}] ${r.book_title}: ${r.excerpt}`).join("\n\n");
+          return {
+            answer_telugu: `(Sarvam AI సమస్య: ${err.message} — గ్రంథ శోధన ఫలితాలు క్రింద ఉన్నాయి)\n\n${body}`,
+            spoken_reply: `${refsOut[0].book_title} గ్రంథంలో ఉన్న భాగం: ${refsOut[0].excerpt}`,
+            intent: "qa",
+            references: refsOut,
+            used_gemini: false,
+            search_terms: highlightTerms,
+          };
+        }
+      }
+    }
 
-        const histBlock = safeHist.length
-          ? "మునుపటి సంభాషణ:\n" +
-            safeHist
-              .map((h) => `${h.role === "user" ? "యూజర్" : "AI"}: ${String(h.text).slice(0, 260)}`)
-              .join("\n") +
-            "\n\n"
-          : "";
-
-        const prompt =
-          "మీరు త్రైత సిద్ధాంత తెలుగు ఆధ్యాత్మిక గ్రంథాలపై లోతైన అవగాహన ఉన్న సహాయక AI గురువు.\n" +
-          "నియమాలు:\n" +
-          "1. కేవలం క్రింద ఇచ్చిన [REF N] గ్రంథ భాగాల ఆధారంగానే ఖచ్చితమైన, స్పష్టమైన తెలుగు సమాధానం (answer_telugu) ఇవ్వండి.\n" +
-          "2. బయటి ఊహలు కలపకండి. సమాధానం ఈ గ్రంథాలలో లేకపోతే లేదని నిజాయితీగా చెప్పండి.\n" +
-          "3. spoken_reply లో markdown (*, #, బ్రాకెట్లు, [REF 0]) లేకుండా సహజమైన తెలుగు వాక్యాలు ఇవ్వండి.\n" +
-          "4. selected_refs లో సమాధానానికి ఆధారమైన REF సంఖ్యలను (ref_index) మరియు ఆ భాగంలోని చిన్న తెలుగు వాక్యాన్ని (quote) ఇవ్వండి.\n" +
-          "5. మునుపటి సంభాషణ ఉంటే దానికి అనుగుణంగా కొనసాగింపు సమాధానం ఇవ్వండి.\n\n" +
-          `${histBlock}ప్రశ్న: ${question}\n\nగ్రంథ భాగాలు:\n${contextBlob}`;
-
-        const resp = await callGeminiJson(QA_MODELS, apiKey, {
+    if (canGemini) {
+      try {
+        const resp = await callGeminiJson(QA_MODELS, cleanGem, {
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
             temperature: 0.2,
@@ -706,32 +815,10 @@
             },
           },
         });
-
-        const parsed = JSON.parse(extractGeminiText(resp));
-        const seen = new Set();
-        const refsOut = [];
-        for (const pick of parsed.selected_refs || []) {
-          const entry = picked[pick.ref_index];
-          if (!entry) continue;
-          const k = `${entry.book.id}:${entry.chunk.chunk_index}`;
-          if (seen.has(k)) continue;
-          seen.add(k);
-          refsOut.push(toRef(entry, (pick.quote || "").trim()));
-        }
-        return {
-          answer_telugu: (parsed.answer_telugu || "").trim(),
-          spoken_reply: (parsed.spoken_reply || parsed.answer_telugu || "").trim(),
-          intent: "qa",
-          references: refsOut.length ? refsOut : picked.slice(0, 5).map((e) => toRef(e)),
-          used_gemini: true,
-          search_terms: highlightTerms,
-        };
+        return formatParsed(JSON.parse(extractGeminiText(resp)));
       } catch (err) {
         const refsOut = picked.slice(0, 6).map((e) => toRef(e));
-        const body = refsOut
-          .slice(0, 3)
-          .map((r, i) => `[${i + 1}] ${r.book_title}: ${r.excerpt}`)
-          .join("\n\n");
+        const body = refsOut.slice(0, 3).map((r, i) => `[${i + 1}] ${r.book_title}: ${r.excerpt}`).join("\n\n");
         return {
           answer_telugu: `(Gemini AI సమస్య: ${err.message} — గ్రంథ శోధన ఫలితాలు క్రింద ఉన్నాయి)\n\n${body}`,
           spoken_reply: `${refsOut[0].book_title} గ్రంథంలో ఉన్న భాగం: ${refsOut[0].excerpt}`,
@@ -743,14 +830,13 @@
       }
     }
 
-    // No Gemini Key set -> offline cross-book excerpts
     const refsOut = picked.slice(0, 6).map((e) => toRef(e));
     const lines = refsOut
       .slice(0, 4)
       .map((r, i) => `[${i + 1}] ${r.book_title}${r.heading ? ` (${r.heading})` : ""}: ${r.excerpt}`);
     return {
       answer_telugu:
-        "గ్రంథాలలో దొరికిన ముఖ్య భాగాలు (పూర్తి AI విశ్లేషణ కోసం ⚙ సెట్టింగ్‌లలో Gemini API Key ఇవ్వవచ్చు):\n\n" +
+        "గ్రంథాలలో దొరికిన ముఖ్య భాగాలు (పూర్తి AI విశ్లేషణ కోసం ⚙ సెట్టింగ్‌లలో Sarvam AI Key లేదా Gemini API Key ఇవ్వండి):\n\n" +
         lines.join("\n\n"),
       spoken_reply: `${refsOut[0].book_title} పుస్తకంలో ఈ విధంగా ఉంది. ${refsOut[0].excerpt}`,
       intent: "qa",
@@ -878,9 +964,31 @@
     return { book_id: book.id, title_te: book.title_te, total_chunks: book.total_chunks };
   }
 
-  async function transcribeAudio(blob, apiKey) {
+  async function transcribeAudio(blob, apiKey, sarvamKey = "") {
+    const cleanSar = (sarvamKey || "").trim();
+    if (cleanSar || store.edgeSarvam) {
+      try {
+        const form = new FormData();
+        form.append("file", blob, "question.webm");
+        form.append("model", "saaras:v3");
+        form.append("mode", "transcribe");
+        form.append("language_code", "te-IN");
+        const res = !cleanSar && store.edgeSarvam
+          ? await fetch("/api/edge-sarvam-stt", { method: "POST", body: form })
+          : await fetch("https://api.sarvam.ai/speech-to-text", {
+              method: "POST",
+              headers: { "api-subscription-key": cleanSar },
+              body: form,
+            });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.transcript) return String(data.transcript).trim();
+        if (!isAiReady(apiKey)) throw new Error(data?.detail || data?.error?.message || `Sarvam STT HTTP ${res.status}`);
+      } catch (err) {
+        if (!isAiReady(apiKey)) throw err;
+      }
+    }
     if (!isAiReady(apiKey)) {
-      throw new Error("ఈ బ్రౌజర్‌లో లైవ్ వాయిస్ టైపింగ్ అందుబాటులో లేదు. ⚙ సెట్టింగ్‌లలో Gemini API Key ఇవ్వండి లేదా టైప్ చేయండి.");
+      throw new Error("ఈ బ్రౌజర్‌లో లైవ్ వాయిస్ టైపింగ్ అందుబాటులో లేదు. ⚙ సెట్టింగ్‌లలో Sarvam AI Key లేదా Gemini API Key ఇవ్వండి.");
     }
     const buf = await blob.arrayBuffer();
     const bytes = new Uint8Array(buf);
@@ -916,9 +1024,22 @@
 
   async function synthesizeSarvamSpeech(text, speaker, sarvamKey) {
     const cleanKey = (sarvamKey || "").trim();
-    if (!cleanKey) throw new Error("Sarvam AI కోసం సెట్టింగ్‌లలో Sarvam API Key ఇవ్వండి.");
     const clean = (text || "").replace(/[*#_`]+/g, " ").replace(/\[REF\s*\d+]/g, "").trim().slice(0, 2400);
     if (!clean) throw new Error("ఖాళీ టెక్స్ట్");
+
+    if (!cleanKey && store.edgeSarvam) {
+      const res = await fetch("/api/edge-sarvam-tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: clean, voice_name: speaker || "tarun_te_narration" }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.detail || `Sarvam Edge HTTP ${res.status}`);
+      }
+      return await res.blob();
+    }
+    if (!cleanKey) throw new Error("Sarvam AI కోసం సెట్టింగ్‌లలో Sarvam API Key ఇవ్వండి.");
 
     const url = "https://api.sarvam.ai/text-to-speech";
     const headers = {
@@ -950,6 +1071,7 @@
     ensureReady,
     checkEdgeConfig,
     hasEdgeGemini,
+    hasEdgeSarvam,
     isAiReady,
     listBooks,
     getBook,

@@ -224,8 +224,19 @@
         <button id="settings-close-btn" type="button" class="icon-btn dark">✕</button>
       </div>
       <div class="modal-body">
-        <label class="field-label" for="gemini-key-input">Gemini API Key (AI సమాధానాలు &amp; సహజ తెలుగు వాయిస్ కోసం)</label>
+        <label class="field-label" for="sarvam-key-input">🇮🇳 Sarvam AI API Key (వేగవంతమైన తెలుగు AI, వాయిస్ &amp; మైక్ కోసం)</label>
+        <input id="sarvam-key-input" type="password" placeholder="sk_... (మీ బ్రౌజర్‌లోనే సేవ్ అవుతుంది; లోకల్ సర్వర్‌కు ఖాళీగా ఉంచవచ్చు)" autocomplete="off" />
+
+        <label class="field-label" for="gemini-key-input">✨ Gemini API Key (బ్యాకప్ AI &amp; స్టూడియో వాయిస్ కోసం)</label>
         <input id="gemini-key-input" type="password" placeholder="AIza... (మీ బ్రౌజర్‌లోనే సురక్షితంగా సేవ్ అవుతుంది)" autocomplete="off" />
+
+        <label class="field-label">AI సమాధాన ఇంజిన్ (Q&amp;A):</label>
+        <input id="ai-provider-select" type="hidden" value="auto" />
+        <div class="voice-chip-grid" id="ai-provider-pills">
+          <button type="button" class="voice-pill active" data-provider="auto">⚡ Auto (Sarvam వేగం)</button>
+          <button type="button" class="voice-pill" data-provider="sarvam">🇮🇳 Sarvam 105B</button>
+          <button type="button" class="voice-pill" data-provider="gemini">✨ Gemini AI</button>
+        </div>
 
         <label class="field-label">తెలుగు వాయిస్ ఇంజిన్ ఎంచుకోండి:</label>
         <input id="voice-engine-select" type="hidden" value="edge" />
@@ -258,8 +269,6 @@
         </div>
 
         <div id="sarvam-voice-wrap" class="hidden voice-section">
-          <label class="field-label" for="sarvam-key-input">Sarvam AI API Key (లోకల్ సర్వర్‌లో ఇప్పటికే సెట్ చేయబడింది — Online కోసం ఐచ్ఛికం)</label>
-          <input id="sarvam-key-input" type="password" placeholder="sk_... (లోకల్ సర్వర్‌కు ఖాళీగా ఉంచవచ్చు)" autocomplete="off" />
           <label class="field-label">Sarvam తెలుగు స్వరం (Bulbul v4 Flash):</label>
           <input id="sarvam-voice-select" type="hidden" value="tarun_te_narration" />
           <div class="voice-chip-grid" id="sarvam-voice-pills">

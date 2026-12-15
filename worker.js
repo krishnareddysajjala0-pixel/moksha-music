@@ -1,6 +1,15 @@
 const QA_MODELS = ["gemini-3.6-flash", "gemini-2.5-flash", "gemini-flash-latest"];
-const TTS_MODELS = ["gemini-2.5-flash-preview-tts", "gemini-3.8-flash-tts"];
+const TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
 const ALLOWED_VOICES = new Set(["Kore", "Aoede", "Puck", "Charon", "Zephyr"]);
+const ALLOWED_SARVAM_SPEAKERS = new Set([
+  "tarun_te_narration",
+  "kavitha_te_narration",
+  "kavitha_te_conversation",
+  "pooja_te_conversation",
+  "shubh",
+  "priya",
+  "ishita",
+]);
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -74,9 +83,85 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const apiKey = (env.GEMINI_API_KEY || "").trim();
+    const sarvamKey = (env.SARVAM_API_KEY || "").trim();
 
     if (url.pathname === "/api/edge-config" && request.method === "GET") {
-      return jsonResponse({ edge_gemini: Boolean(apiKey) });
+      return jsonResponse({ edge_gemini: Boolean(apiKey), edge_sarvam: Boolean(sarvamKey) });
+    }
+
+    if (url.pathname === "/api/edge-sarvam-tts" && request.method === "POST") {
+      if (!sarvamKey) {
+        return jsonResponse({ detail: "Cloudflare Secret లో SARVAM_API_KEY సెట్ చేయలేదు." }, 503);
+      }
+      try {
+        const body = await request.json();
+        const clean = String(body.text || "").replace(/[*#_`]+/g, " ").replace(/\[REF\s*\d+]/g, "").trim().slice(0, 2400);
+        if (!clean) return jsonResponse({ detail: "ఖాళీ టెక్స్ట్ ఇవ్వబడింది." }, 400);
+        const sp = String(body.voice_name || "tarun_te_narration").toLowerCase();
+        const speaker = ALLOWED_SARVAM_SPEAKERS.has(sp) ? sp : "tarun_te_narration";
+        const model = ["shubh", "priya", "ishita"].includes(speaker) ? "bulbul:v3" : "bulbul:v4-flash";
+        const sRes = await fetch("https://api.sarvam.ai/text-to-speech", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "api-subscription-key": sarvamKey },
+          body: JSON.stringify({
+            text: clean,
+            language_code: "te-IN",
+            model,
+            speaker,
+            output_audio_codec: "mp3",
+            enable_cached_responses: true,
+          }),
+        });
+        const sData = await sRes.json().catch(() => ({}));
+        if (!sRes.ok) return jsonResponse({ detail: sData?.error?.message || `Sarvam HTTP ${sRes.status}` }, sRes.status);
+        const b64 = sData?.audios?.[0];
+        if (!b64) return jsonResponse({ detail: "Sarvam TTS ఆడియో రాలేదు." }, 502);
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return new Response(out, {
+          status: 200,
+          headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" },
+        });
+      } catch (err) {
+        return jsonResponse({ detail: err.message || "Sarvam TTS failed" }, 502);
+      }
+    }
+
+    if (url.pathname === "/api/edge-sarvam-chat" && request.method === "POST") {
+      if (!sarvamKey) {
+        return jsonResponse({ detail: "Cloudflare Secret లో SARVAM_API_KEY సెట్ చేయలేదు." }, 503);
+      }
+      try {
+        const body = await request.json();
+        const sRes = await fetch("https://api.sarvam.ai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "api-subscription-key": sarvamKey },
+          body: JSON.stringify(body.payload || {}),
+        });
+        const sData = await sRes.json().catch(() => ({}));
+        return jsonResponse(sData, sRes.status);
+      } catch (err) {
+        return jsonResponse({ detail: err.message || "Sarvam Chat failed" }, 502);
+      }
+    }
+
+    if (url.pathname === "/api/edge-sarvam-stt" && request.method === "POST") {
+      if (!sarvamKey) {
+        return jsonResponse({ detail: "Cloudflare Secret లో SARVAM_API_KEY సెట్ చేయలేదు." }, 503);
+      }
+      try {
+        const form = await request.formData();
+        const sRes = await fetch("https://api.sarvam.ai/speech-to-text", {
+          method: "POST",
+          headers: { "api-subscription-key": sarvamKey },
+          body: form,
+        });
+        const sData = await sRes.json().catch(() => ({}));
+        return jsonResponse(sData, sRes.status);
+      } catch (err) {
+        return jsonResponse({ detail: err.message || "Sarvam STT failed" }, 502);
+      }
     }
 
     if (url.pathname === "/api/edge-gemini" && request.method === "POST") {
