@@ -40,7 +40,10 @@
       audioUrlCache: new Map(),
       abortCtrl: null,
     },
-    voiceEngine: localStorage.getItem("thraitha_voice_engine") || "server",
+    voiceEngine: localStorage.getItem("thraitha_voice_engine") || "sarvam",
+    edgeVoice: localStorage.getItem("thraitha_edge_voice") || "te-IN-MohanNeural",
+    sarvamKey: (localStorage.getItem("thraitha_sarvam_api_key") || "").trim(),
+    sarvamVoice: localStorage.getItem("thraitha_sarvam_voice") || "tarun_te_narration",
     geminiVoice: localStorage.getItem("thraitha_gemini_voice") || "Kore",
     geminiKey: (localStorage.getItem("thraitha_gemini_api_key") || "").trim(),
     selectedVoiceUri: localStorage.getItem("thraitha_voice_uri") || "",
@@ -56,7 +59,15 @@
   }
 
   function useServerNeuralTts() {
+    if (state.voiceEngine === "edge") return !state.standaloneMode;
+    if (state.voiceEngine === "sarvam") return Boolean(state.sarvamKey || !state.standaloneMode);
     return state.voiceEngine === "server" && (!state.standaloneMode || standalone()?.isAiReady(state.geminiKey));
+  }
+
+  function activeVoiceName() {
+    if (state.voiceEngine === "edge") return state.edgeVoice;
+    if (state.voiceEngine === "sarvam") return state.sarvamVoice;
+    return state.geminiVoice;
   }
 
   // DOM helpers
@@ -942,18 +953,41 @@
     recognition.start();
   }
 
-  // Telugu TTS & Book Read-Aloud (Gemini Neural Server TTS + Browser SpeechSynthesis fallback)
+  // Telugu TTS & Book Read-Aloud (Edge Neural / Sarvam AI Bulbul / Gemini Neural / Browser fallback)
   function syncVoiceSettingsVisibility() {
-    const engine = $("voice-engine-select").value || "server";
+    const engine = $("voice-engine-select").value || "edge";
+    $("engine-btn-edge")?.classList.toggle("active", engine === "edge");
+    $("engine-btn-sarvam")?.classList.toggle("active", engine === "sarvam");
     $("engine-btn-server")?.classList.toggle("active", engine === "server");
     $("engine-btn-browser")?.classList.toggle("active", engine === "browser");
+
+    const edgeVoice = $("edge-voice-select")?.value || "te-IN-MohanNeural";
+    document.querySelectorAll("#edge-voice-pills .voice-pill").forEach((pill) => {
+      pill.classList.toggle("active", pill.dataset.voice === edgeVoice);
+    });
+    const sarvamVoice = $("sarvam-voice-select")?.value || "tarun_te_narration";
+    document.querySelectorAll("#sarvam-voice-pills .voice-pill").forEach((pill) => {
+      pill.classList.toggle("active", pill.dataset.voice === sarvamVoice);
+    });
     const chosenVoice = $("gemini-voice-select").value || "Kore";
     document.querySelectorAll("#gemini-voice-pills .voice-pill").forEach((pill) => {
       pill.classList.toggle("active", pill.dataset.voice === chosenVoice);
     });
+
+    $("edge-voice-wrap")?.classList.toggle("hidden", engine !== "edge");
+    $("sarvam-voice-wrap")?.classList.toggle("hidden", engine !== "sarvam");
     $("gemini-voice-wrap").classList.toggle("hidden", engine !== "server");
-    $("browser-voice-wrap").classList.toggle("hidden", engine === "server");
-    if (engine === "server") {
+    $("browser-voice-wrap").classList.toggle("hidden", engine !== "browser");
+
+    if (engine === "edge") {
+      $("tts-note").textContent = state.standaloneMode
+        ? "Edge Neural ఉచిత వాయిస్ Python లోకల్ సర్వర్‌తో పనిచేస్తుంది. Online (Cloudflare) లో Sarvam AI, Gemini, లేదా Microsoft Edge బ్రౌజర్ 'పరికర వాయిస్' ఎంచుకోండి."
+        : "ఉచిత & వేగవంతమైన Microsoft Edge Neural (Mohan / Shruti) — ఎలాంటి API Key అవసరం లేదు (~1.7s).";
+    } else if (engine === "sarvam") {
+      $("tts-note").textContent = state.standaloneMode
+        ? "Sarvam AI (Bulbul v4 Flash) — Online లో పైన Sarvam API Key ఇవ్వండి (~1.2s అసలు తెలుగు స్వరం)."
+        : "Sarvam AI (Bulbul v4 Flash) లోకల్ సర్వర్‌తో సిద్ధంగా ఉంది (~1.2s అసలు తెలుగు స్వరం — Key ఖాళీగా ఉంచవచ్చు).";
+    } else if (engine === "server") {
       $("tts-note").textContent = standalone()?.hasEdgeGemini()
         ? "క్లౌడ్ AI తెలుగు వాయిస్ (Gemini Neural TTS) సిద్ధంగా ఉంది."
         : "సహజమైన AI తెలుగు వాయిస్ (Gemini Neural TTS) వాడబడుతుంది — పైన Gemini API Key ఉండాలి.";
@@ -1128,7 +1162,9 @@
   }
 
   function getServerAudioUrl(text, signal) {
-    const key = `${state.standaloneMode ? "direct" : "srv"}::${state.geminiVoice}::${text}`;
+    const eng = state.voiceEngine || "edge";
+    const voice = activeVoiceName();
+    const key = `${state.standaloneMode ? "direct" : "srv"}::${eng}::${voice}::${text}`;
     const cache = state.playback.audioUrlCache;
     if (cache.has(key)) {
       return cache.get(key);
@@ -1140,12 +1176,24 @@
       }
       let blob;
       if (state.standaloneMode) {
-        blob = await standalone().synthesizeSpeech(text, state.geminiVoice, state.geminiKey);
+        if (eng === "sarvam") {
+          blob = await standalone().synthesizeSarvamSpeech(text, voice, state.sarvamKey);
+        } else {
+          blob = await standalone().synthesizeSpeech(text, voice, state.geminiKey);
+        }
       } else {
+        const headers = { "Content-Type": "application/json" };
+        if (eng === "sarvam" && state.sarvamKey) {
+          headers["X-Sarvam-Key"] = state.sarvamKey;
+        }
         const res = await fetch(apiUrl("/api/tts"), {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, voice_name: state.geminiVoice }),
+          headers,
+          body: JSON.stringify({
+            text,
+            voice_name: voice,
+            engine: eng === "server" ? "gemini" : eng,
+          }),
           signal,
         });
         if (!res.ok) {
@@ -1719,13 +1767,23 @@
     });
 
     // Settings Modal (option cards + voice pills for full mobile visibility)
-    $("engine-btn-server")?.addEventListener("click", () => {
-      $("voice-engine-select").value = "server";
-      syncVoiceSettingsVisibility();
+    ["edge", "sarvam", "server", "browser"].forEach((eng) => {
+      $(`engine-btn-${eng}`)?.addEventListener("click", () => {
+        $("voice-engine-select").value = eng;
+        syncVoiceSettingsVisibility();
+      });
     });
-    $("engine-btn-browser")?.addEventListener("click", () => {
-      $("voice-engine-select").value = "browser";
-      syncVoiceSettingsVisibility();
+    document.querySelectorAll("#edge-voice-pills .voice-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        $("edge-voice-select").value = pill.dataset.voice;
+        syncVoiceSettingsVisibility();
+      });
+    });
+    document.querySelectorAll("#sarvam-voice-pills .voice-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        $("sarvam-voice-select").value = pill.dataset.voice;
+        syncVoiceSettingsVisibility();
+      });
     });
     document.querySelectorAll("#gemini-voice-pills .voice-pill").forEach((pill) => {
       pill.addEventListener("click", () => {
@@ -1735,7 +1793,10 @@
     });
     $("open-settings-btn").addEventListener("click", () => {
       $("gemini-key-input").value = state.geminiKey;
+      $("sarvam-key-input").value = state.sarvamKey;
       $("voice-engine-select").value = state.voiceEngine;
+      $("edge-voice-select").value = state.edgeVoice;
+      $("sarvam-voice-select").value = state.sarvamVoice;
       $("gemini-voice-select").value = state.geminiVoice;
       syncVoiceSettingsVisibility();
       $("settings-modal").classList.remove("hidden");
@@ -1744,13 +1805,20 @@
     $("settings-save-btn").addEventListener("click", () => {
       state.geminiKey = $("gemini-key-input").value.trim();
       localStorage.setItem("thraitha_gemini_api_key", state.geminiKey);
-      state.voiceEngine = $("voice-engine-select").value || "server";
+      state.sarvamKey = $("sarvam-key-input").value.trim();
+      localStorage.setItem("thraitha_sarvam_api_key", state.sarvamKey);
+      state.voiceEngine = $("voice-engine-select").value || "edge";
       localStorage.setItem("thraitha_voice_engine", state.voiceEngine);
+      state.edgeVoice = $("edge-voice-select").value || "te-IN-MohanNeural";
+      localStorage.setItem("thraitha_edge_voice", state.edgeVoice);
+      state.sarvamVoice = $("sarvam-voice-select").value || "tarun_te_narration";
+      localStorage.setItem("thraitha_sarvam_voice", state.sarvamVoice);
       state.geminiVoice = $("gemini-voice-select").value || "Kore";
       localStorage.setItem("thraitha_gemini_voice", state.geminiVoice);
       state.selectedVoiceUri = $("tts-voice-select").value || "";
       localStorage.setItem("thraitha_voice_uri", state.selectedVoiceUri);
       $("settings-modal").classList.add("hidden");
+      state.playback.audioUrlCache.clear();
       loadHealthAndBooks();
     });
 

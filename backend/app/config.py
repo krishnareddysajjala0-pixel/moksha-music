@@ -33,10 +33,15 @@ class Settings:
     db_path: Path
     gemini_model: str
     embedding_model: str
+    sarvam_api_key: str = ""
 
     @property
     def has_gemini_key(self) -> bool:
         return bool(self.gemini_api_key and self.gemini_api_key != "your_gemini_api_key_here")
+
+    @property
+    def has_sarvam_key(self) -> bool:
+        return bool(self.sarvam_api_key and self.sarvam_api_key != "your_sarvam_api_key_here")
 
 
 def get_settings() -> Settings:
@@ -50,4 +55,5 @@ def get_settings() -> Settings:
         db_path=db_path,
         gemini_model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip(),
         embedding_model=os.environ.get("EMBEDDING_MODEL", "gemini-embedding-001").strip(),
+        sarvam_api_key=os.environ.get("SARVAM_API_KEY", "").strip(),
     )

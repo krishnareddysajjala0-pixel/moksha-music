@@ -228,11 +228,19 @@
         <input id="gemini-key-input" type="password" placeholder="AIza... (మీ బ్రౌజర్‌లోనే సురక్షితంగా సేవ్ అవుతుంది)" autocomplete="off" />
 
         <label class="field-label">తెలుగు వాయిస్ ఇంజిన్ ఎంచుకోండి:</label>
-        <input id="voice-engine-select" type="hidden" value="server" />
+        <input id="voice-engine-select" type="hidden" value="edge" />
         <div class="option-grid">
-          <button type="button" class="option-card active" id="engine-btn-server" data-engine="server">
-            <span class="opt-title">✨ AI తెలుగు వాయిస్</span>
-            <span class="opt-sub">Gemini Neural TTS (సహజ స్వరం)</span>
+          <button type="button" class="option-card" id="engine-btn-edge" data-engine="edge">
+            <span class="opt-title">⚡ Edge Neural (ఉచితం)</span>
+            <span class="opt-sub">Mohan / Shruti • API Key అవసరం లేదు</span>
+          </button>
+          <button type="button" class="option-card" id="engine-btn-sarvam" data-engine="sarvam">
+            <span class="opt-title">🇮🇳 Sarvam AI (Bulbul)</span>
+            <span class="opt-sub">అసలు తెలుగు ఉచ్చారణ &amp; వేగం</span>
+          </button>
+          <button type="button" class="option-card" id="engine-btn-server" data-engine="server">
+            <span class="opt-title">✨ Gemini AI వాయిస్</span>
+            <span class="opt-sub">సహజ స్టూడియో స్వరం</span>
           </button>
           <button type="button" class="option-card" id="engine-btn-browser" data-engine="browser">
             <span class="opt-title">📱 పరికర వాయిస్</span>
@@ -240,8 +248,30 @@
           </button>
         </div>
 
-        <div id="gemini-voice-wrap" class="voice-section">
-          <label class="field-label">AI తెలుగు స్వరం (Voice) ఎంచుకోండి:</label>
+        <div id="edge-voice-wrap" class="voice-section">
+          <label class="field-label">Edge తెలుగు స్వరం (ఉచితం — లోకల్ సర్వర్):</label>
+          <input id="edge-voice-select" type="hidden" value="te-IN-MohanNeural" />
+          <div class="voice-chip-grid" id="edge-voice-pills">
+            <button type="button" class="voice-pill active" data-voice="te-IN-MohanNeural">Mohan • గంభీర పురుష</button>
+            <button type="button" class="voice-pill" data-voice="te-IN-ShrutiNeural">Shruti • ప్రశాంత మహిళ</button>
+          </div>
+        </div>
+
+        <div id="sarvam-voice-wrap" class="hidden voice-section">
+          <label class="field-label" for="sarvam-key-input">Sarvam AI API Key (లోకల్ సర్వర్‌లో ఇప్పటికే సెట్ చేయబడింది — Online కోసం ఐచ్ఛికం)</label>
+          <input id="sarvam-key-input" type="password" placeholder="sk_... (లోకల్ సర్వర్‌కు ఖాళీగా ఉంచవచ్చు)" autocomplete="off" />
+          <label class="field-label">Sarvam తెలుగు స్వరం (Bulbul v4 Flash):</label>
+          <input id="sarvam-voice-select" type="hidden" value="tarun_te_narration" />
+          <div class="voice-chip-grid" id="sarvam-voice-pills">
+            <button type="button" class="voice-pill active" data-voice="tarun_te_narration">Tarun • తెలుగు కథన (పురుష)</button>
+            <button type="button" class="voice-pill" data-voice="kavitha_te_narration">Kavitha • తెలుగు కథన (మహిళ)</button>
+            <button type="button" class="voice-pill" data-voice="kavitha_te_conversation">Kavitha • సహజ సంభాషణ</button>
+            <button type="button" class="voice-pill" data-voice="pooja_te_conversation">Pooja • మృదు సంభాషణ</button>
+          </div>
+        </div>
+
+        <div id="gemini-voice-wrap" class="hidden voice-section">
+          <label class="field-label">Gemini AI తెలుగు స్వరం (Voice) ఎంచుకోండి:</label>
           <input id="gemini-voice-select" type="hidden" value="Kore" />
           <div class="voice-chip-grid" id="gemini-voice-pills">
             <button type="button" class="voice-pill active" data-voice="Kore">Kore • ప్రశాంత మహిళ</button>
@@ -259,15 +289,18 @@
         <p id="tts-note" class="helper-text"></p>
 
         <details class="setup-guide">
-          <summary>📖 API Key ఎలా పొందాలి? (Step-by-Step సెటప్ గైడ్)</summary>
+          <summary>📖 API Key ఎలా పొందాలి? (Gemini / Sarvam గైడ్)</summary>
           <ol class="guide-steps">
             <li>
-              <strong>Gemini API Key పొందడం:</strong>
-              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> ఓపెన్ చేసి → <strong>Create API key</strong> నొక్కి Key కాపీ చేయండి.
+              <strong>⚡ Edge Neural (Mohan / Shruti):</strong> లోకల్ Python సర్వర్ లో ఎలాంటి Key లేకుండానే ఉచితంగా &amp; వేగంగా పనిచేస్తుంది!
             </li>
             <li>
-              <strong>పేస్ట్ &amp; సేవ్:</strong>
-              పైన <strong>Gemini API Key</strong> లో పేస్ట్ చేసి (Web Key కు <em>Android apps</em> restriction పెట్టవద్దు), <strong>✨ AI తెలుగు వాయిస్</strong> ఎంచుకొని <strong>సేవ్ చేయి</strong> నొక్కండి.
+              <strong>🇮🇳 Sarvam AI Key:</strong>
+              <a href="https://dashboard.sarvam.ai" target="_blank" rel="noopener">dashboard.sarvam.ai</a> లో Key పొంది <strong>Sarvam AI API Key</strong> లో పేస్ట్ చేయండి (Web Standalone లో కూడా పనిచేస్తుంది).
+            </li>
+            <li>
+              <strong>✨ Gemini API Key:</strong>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> ఓపెన్ చేసి → <strong>Create API key</strong> నొక్కి పైన పేస్ట్ చేయండి.
             </li>
           </ol>
         </details>

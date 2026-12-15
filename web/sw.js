@@ -1,4 +1,4 @@
-const SHELL_CACHE = "moksha-granthalu-shell-v5";
+const SHELL_CACHE = "moksha-granthalu-shell-v7";
 const SHELL_ASSETS = [
   "/",
   "/manifest.json",

@@ -5,7 +5,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -137,6 +137,7 @@ def daily_wisdom() -> dict[str, Any]:
 class TtsRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=2000)
     voice_name: str = Field(default="Kore")
+    engine: str = Field(default="gemini")
 
 
 @app.get("/api/health")
@@ -244,11 +245,20 @@ def ask(req: AskRequest) -> AskResponse:
 
 
 @app.post("/api/tts")
-def text_to_speech(req: TtsRequest) -> Response:
-    """Synthesize natural Telugu audio (Gemini TTS with gTTS fallback)."""
+def text_to_speech(
+    req: TtsRequest,
+    x_sarvam_key: str | None = Header(default=None, alias="X-Sarvam-Key"),
+) -> Response:
+    """Synthesize natural Telugu audio (Edge Neural, Sarvam AI Bulbul, or Gemini TTS with gTTS fallback)."""
     settings = get_settings()
     try:
-        audio_bytes, mime_type = synthesize_telugu_speech(req.text, settings, voice_name=req.voice_name)
+        audio_bytes, mime_type = synthesize_telugu_speech(
+            req.text,
+            settings,
+            voice_name=req.voice_name,
+            engine=req.engine,
+            sarvam_api_key=(x_sarvam_key or "").strip(),
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:

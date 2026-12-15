@@ -906,6 +906,46 @@
     return extractGeminiText(resp);
   }
 
+  function base64ToBlob(b64Data, mimeType = "audio/wav") {
+    const binStr = atob(b64Data);
+    const len = binStr.length;
+    const raw = new Uint8Array(len);
+    for (let i = 0; i < len; i++) raw[i] = binStr.charCodeAt(i);
+    return new Blob([raw], { type: mimeType });
+  }
+
+  async function synthesizeSarvamSpeech(text, speaker, sarvamKey) {
+    const cleanKey = (sarvamKey || "").trim();
+    if (!cleanKey) throw new Error("Sarvam AI కోసం సెట్టింగ్‌లలో Sarvam API Key ఇవ్వండి.");
+    const clean = (text || "").replace(/[*#_`]+/g, " ").replace(/\[REF\s*\d+]/g, "").trim().slice(0, 2400);
+    if (!clean) throw new Error("ఖాళీ టెక్స్ట్");
+
+    const url = "https://api.sarvam.ai/text-to-speech";
+    const headers = {
+      "Content-Type": "application/json",
+      "api-subscription-key": cleanKey,
+    };
+    const safeSpeaker = (speaker || "tarun_te_narration").toLowerCase();
+    const modelName = ["shubh", "priya", "ishita"].includes(safeSpeaker) ? "bulbul:v3" : "bulbul:v4-flash";
+    const payload = {
+      text: clean,
+      language_code: "te-IN",
+      model: modelName,
+      speaker: safeSpeaker,
+      output_audio_codec: "mp3",
+      enable_cached_responses: true,
+    };
+
+    const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(payload) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `Sarvam AI HTTP ${res.status}`);
+    }
+    const b64 = data?.audios?.[0];
+    if (!b64) throw new Error("Sarvam AI ఆడియో రాలేదు");
+    return base64ToBlob(b64, "audio/mpeg");
+  }
+
   window.GranthaluStandalone = {
     ensureReady,
     checkEdgeConfig,
@@ -918,6 +958,7 @@
     cleanTerms,
     askQuestion,
     synthesizeSpeech,
+    synthesizeSarvamSpeech,
     transcribeAudio,
     uploadTxtFile,
     getStats: () => ({ booksCount: store.books.length, chunksCount: store.flatChunks.length }),

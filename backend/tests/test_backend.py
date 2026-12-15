@@ -171,10 +171,29 @@ class BackendTestCase(unittest.TestCase):
 
     def test_tts_and_stt_endpoints(self) -> None:
         with patch("app.main.synthesize_telugu_speech", return_value=(b"RIFFdemoWAVE", "audio/wav")):
-            r = self.client.post("/api/tts", json={"text": "నమస్కారం", "voice_name": "Kore"})
+            r = self.client.post("/api/tts", json={"text": "నమస్కారం", "voice_name": "Kore", "engine": "gemini"})
             self.assertEqual(r.status_code, 200)
             self.assertEqual(r.headers["content-type"], "audio/wav")
             self.assertEqual(r.content, b"RIFFdemoWAVE")
+
+        with patch("app.main.synthesize_telugu_speech", return_value=(b"ID3demoMP3", "audio/mpeg")) as mock_tts:
+            r_edge = self.client.post(
+                "/api/tts",
+                json={"text": "నమస్కారం", "voice_name": "te-IN-MohanNeural", "engine": "edge"},
+            )
+            self.assertEqual(r_edge.status_code, 200)
+            self.assertEqual(r_edge.headers["content-type"], "audio/mpeg")
+            self.assertEqual(mock_tts.call_args.kwargs["engine"], "edge")
+
+        with patch("app.main.synthesize_telugu_speech", return_value=(b"RIFFsarvam", "audio/wav")) as mock_sarvam:
+            r_sar = self.client.post(
+                "/api/tts",
+                json={"text": "నమస్కారం", "voice_name": "priya", "engine": "sarvam"},
+                headers={"X-Sarvam-Key": "dummy-test-key"},
+            )
+            self.assertEqual(r_sar.status_code, 200)
+            self.assertEqual(mock_sarvam.call_args.kwargs["engine"], "sarvam")
+            self.assertEqual(mock_sarvam.call_args.kwargs["sarvam_api_key"], "dummy-test-key")
 
         r_stt = self.client.post(
             "/api/stt",

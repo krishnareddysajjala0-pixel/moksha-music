@@ -262,6 +262,7 @@ html, body {
 
 .search-wrap input,
 #gemini-key-input,
+#sarvam-key-input,
 #tts-voice-select {
   width: 100%;
   min-height: 44px;
@@ -282,6 +283,7 @@ html, body {
 
 .search-wrap input:focus,
 #gemini-key-input:focus,
+#sarvam-key-input:focus,
 #tts-voice-select:focus {
   border-color: var(--primary);
 }
