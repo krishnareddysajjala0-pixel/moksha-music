@@ -27,8 +27,10 @@
       isBookMode: false,
       bookId: null,
       bookTitle: "",
+      bookTotalChars: 0,
       chunkIndex: 0,
       totalChunks: 0,
+      isSeeking: false,
       rate: 1.0,
       sentences: [],
       sentenceCursor: 0,
@@ -267,6 +269,75 @@
     card.classList.remove("hidden");
   }
 
+  // Telugu TTS reading duration estimator (~12.5 chars/sec measured on gemini-3.8-flash-lite-tts)
+  const TELUGU_CHARS_PER_SEC = 12.5;
+
+  function estimateBookSeconds(book, rate = 1.0) {
+    if (!book) return 0;
+    const chars = book.total_chars || (book.total_chunks || 0) * 900;
+    return Math.max(10, Math.round(chars / TELUGU_CHARS_PER_SEC / Math.max(0.5, rate || 1.0)));
+  }
+
+  function formatDurationTe(totalSec) {
+    const s = Math.max(0, Math.round(totalSec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    if (h > 0) return m > 0 ? `~${h}గం ${m}నిమి` : `~${h}గం`;
+    if (m > 0) return `~${m} నిమి`;
+    return `~${Math.max(1, s)} సె`;
+  }
+
+  function formatClock(totalSec) {
+    const s = Math.max(0, Math.floor(totalSec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+    return `${m}:${String(sec).padStart(2, "0")}`;
+  }
+
+  function currentBookTotalSec() {
+    const p = state.playback;
+    const chars = p.bookTotalChars || (p.totalChunks || 1) * 900;
+    return Math.max(10, Math.round(chars / TELUGU_CHARS_PER_SEC / Math.max(0.5, p.rate || 1.0)));
+  }
+
+  function currentBookProgressFraction() {
+    const p = state.playback;
+    if (!p.isBookMode || !p.totalChunks) return 0;
+    let inChunk = 0;
+    if (p.sentences.length > 0) {
+      let sentFrac = 0;
+      const el = p.currentAudio;
+      if (el && Number.isFinite(el.duration) && el.duration > 0) {
+        sentFrac = Math.min(1, el.currentTime / el.duration);
+      }
+      inChunk = Math.min(1, (p.sentenceCursor + sentFrac) / p.sentences.length);
+    }
+    return Math.max(0, Math.min(1, (p.chunkIndex + inChunk) / p.totalChunks));
+  }
+
+  function updateSeekSliderUi() {
+    const p = state.playback;
+    const row = $("audio-seek-row");
+    const slider = $("audio-seek");
+    const curEl = $("audio-cur-time");
+    const totEl = $("audio-tot-time");
+    if (!row || !slider || !curEl || !totEl) return;
+
+    row.classList.toggle("hidden", !p.isBookMode);
+    if (!p.isBookMode || p.isSeeking) return;
+
+    const totalSec = currentBookTotalSec();
+    const frac = currentBookProgressFraction();
+    const curSec = Math.round(frac * totalSec);
+    slider.value = String(Math.round(frac * 1000));
+    const pct = Math.round(frac * 1000) / 10;
+    slider.style.background = `linear-gradient(90deg, var(--primary) 0%, var(--primary) ${pct}%, var(--border) ${pct}%)`;
+    curEl.textContent = formatClock(curSec);
+    totEl.textContent = formatClock(totalSec);
+  }
+
   function renderBooksList() {
     updateBookmarkBadge();
     const container = $("books-list");
@@ -372,7 +443,8 @@
 
       const meta = document.createElement("div");
       meta.className = "book-card-meta";
-      meta.textContent = `${book.total_chunks} భాగాలు • ${(book.source_type || "txt").toUpperCase()}`;
+      const estLabel = formatDurationTe(estimateBookSeconds(book, state.playback.rate || 1));
+      meta.textContent = `${book.total_chunks} భాగాలు • ${estLabel}`;
 
       left.append(title, meta);
 
@@ -614,7 +686,8 @@
     renderBooksList();
 
     $("reader-title").textContent = book.title_te;
-    $("reader-meta").textContent = `మొత్తం ${book.total_chunks} భాగాలు`;
+    const estRead = formatDurationTe(estimateBookSeconds(book, state.playback.rate || 1));
+    $("reader-meta").textContent = `మొత్తం ${book.total_chunks} భాగాలు • వినడానికి ${estRead}`;
     $("listen-book-btn").classList.remove("hidden");
 
     const offset = Math.max(0, targetChunk - 2);
@@ -952,8 +1025,8 @@
     const clean = (raw || "").replace(/[*#_`]+/g, " ").trim();
     if (!clean) return [];
     const neural = useServerNeuralTts();
-    const firstLimit = neural ? 115 : 160;
-    const maxLen = neural ? 450 : 280;
+    const firstLimit = neural ? 65 : 140;
+    const maxLen = neural ? 420 : 280;
     const rawParts = clean.split(/(?<=[.?!।\n])\s+/);
 
     // Break any long sentence on word boundaries; keep clip 0 short for instant ~1s audio start
@@ -1004,9 +1077,10 @@
     if (!p.isActive) return;
 
     $("audio-title").textContent = p.bookTitle || "తెలుగు ఆడియో";
+    const totalEstLabel = p.isBookMode ? ` • మొత్తం ${formatDurationTe(currentBookTotalSec())}` : "";
     $("audio-sub").textContent =
       loadingNote ||
-      (p.isBookMode ? `భాగం ${p.chunkIndex + 1} / ${p.totalChunks}` : "AI సమాధానం వినిపిస్తోంది");
+      (p.isBookMode ? `భాగం ${p.chunkIndex + 1} / ${p.totalChunks}${totalEstLabel}` : "AI సమాధానం వినిపిస్తోంది");
 
     const toggleBtn = $("audio-toggle-btn");
     toggleBtn.classList.toggle("play-on", p.isPlaying);
@@ -1020,17 +1094,7 @@
     $("audio-next-btn").classList.toggle("hidden", !p.isBookMode);
     $("speed-pills").classList.toggle("hidden", !p.isBookMode);
     $("sleep-timer-btn")?.classList.toggle("hidden", !p.isBookMode);
-
-    const fill = $("audio-progress-fill");
-    if (fill) {
-      const pct =
-        p.isBookMode && p.totalChunks > 0
-          ? Math.min(100, Math.round(((p.chunkIndex + 1) / p.totalChunks) * 100))
-          : p.isPlaying
-          ? 100
-          : 0;
-      fill.style.width = `${pct}%`;
-    }
+    updateSeekSliderUi();
 
     document.querySelectorAll(".speed-pill").forEach((el) => {
       el.classList.toggle("active", Math.abs(parseFloat(el.dataset.rate) - p.rate) < 0.05);
@@ -1044,6 +1108,7 @@
     }
     const el = getPlayerEl();
     if (el) {
+      el.ontimeupdate = null;
       el.onended = null;
       el.onerror = null;
       el.pause();
@@ -1156,8 +1221,10 @@
       isBookMode: true,
       bookId: book.id,
       bookTitle: book.title_te,
+      bookTotalChars: book.total_chars || (book.total_chunks || 0) * 900,
       chunkIndex: Math.max(0, startChunk),
       totalChunks: book.total_chunks,
+      isSeeking: false,
       sentences: [],
       sentenceCursor: 0,
     });
@@ -1168,13 +1235,13 @@
   function prefetchUpcomingAudio(chunkIdx, sentenceCursor) {
     if (!useServerNeuralTts()) return;
     const p = state.playback;
-    for (let look = 1; look <= 2; look++) {
+    for (let look = 1; look <= 3; look++) {
       if (sentenceCursor + look < p.sentences.length) {
         getServerAudioUrl(p.sentences[sentenceCursor + look]).catch(() => {});
       }
     }
     const nextChunk = p.loadedMap.get(chunkIdx + 1);
-    if (nextChunk && sentenceCursor >= p.sentences.length - 2) {
+    if (nextChunk && sentenceCursor >= Math.max(0, p.sentences.length - 3)) {
       const nextClips = splitSentences(nextChunk.content);
       if (nextClips.length) {
         getServerAudioUrl(nextClips[0]).catch(() => {});
@@ -1219,17 +1286,18 @@
     });
     renderContinueReading();
 
+    updateAudioBar();
+    // Start TTS synthesis IMMEDIATELY instead of waiting for reader DOM fetch/render
+    speakNextSentence(sid);
+
     if (state.activeBook?.id === p.bookId) {
       const hasInView = state.readerChunks.some((c) => c.chunk_index === chunkIdx);
       if (!hasInView) {
-        await openBookById(p.bookId, chunkIdx, false);
+        openBookById(p.bookId, chunkIdx, false).catch(() => {});
       } else {
         renderReaderChunks();
       }
     }
-
-    updateAudioBar();
-    speakNextSentence(sid);
 
     if (chunkIdx + 1 < p.totalChunks && !p.loadedMap.has(chunkIdx + 1)) {
       fetchBookChunks(p.bookId, chunkIdx + 1, 20)
@@ -1267,23 +1335,37 @@
 
     const sentence = p.sentences[p.sentenceCursor];
     if (useServerNeuralTts()) {
+      let waitTimer = null;
       try {
+        const waitStart = Date.now();
         updateAudioBar("తెలుగు వాయిస్ తయారవుతోంది...");
+        waitTimer = setInterval(() => {
+          if (sid !== p.sessionId || !p.isPlaying) {
+            clearInterval(waitTimer);
+            return;
+          }
+          const sec = Math.floor((Date.now() - waitStart) / 1000);
+          if (sec >= 1) updateAudioBar(`తెలుగు వాయిస్ తయారవుతోంది (${sec}s)...`);
+        }, 1000);
         p.abortCtrl = new AbortController();
-        const url = await getServerAudioUrl(sentence, p.abortCtrl.signal);
-        if (sid !== p.sessionId || !p.isPlaying) return;
-
-        // Prefetch upcoming clips AND next paragraph clip 0 before audio ends
+        // Fire prefetch of clips +1/+2/+3 in parallel right away so playback never stalls
         prefetchUpcomingAudio(p.chunkIndex, p.sentenceCursor);
+        const url = await getServerAudioUrl(sentence, p.abortCtrl.signal);
+        clearInterval(waitTimer);
+        if (sid !== p.sessionId || !p.isPlaying) return;
 
         const audio = getPlayerEl() || new Audio();
         audio.src = url;
         audio.playbackRate = p.rate;
         p.currentAudio = audio;
 
+        audio.ontimeupdate = () => {
+          if (sid === p.sessionId && p.isBookMode) updateSeekSliderUi();
+        };
         audio.onended = () => {
           if (sid !== p.sessionId || !p.isPlaying) return;
           p.sentenceCursor += 1;
+          updateSeekSliderUi();
           speakNextSentence(sid);
         };
         audio.onerror = () => {
@@ -1294,6 +1376,7 @@
         await audio.play();
         updateAudioBar();
       } catch (err) {
+        clearInterval(waitTimer);
         if (err.name === "AbortError" || sid !== p.sessionId) return;
         if (err.name === "NotAllowedError") {
           p.isPlaying = false;
@@ -1584,16 +1667,51 @@
     });
     $("toc-close-btn").addEventListener("click", () => $("toc-modal").classList.add("hidden"));
 
-    // Audio Controls
+    // Audio Controls & Book Time Seek Slider
     $("audio-toggle-btn").addEventListener("click", togglePlayPause);
     $("audio-prev-btn").addEventListener("click", () => jumpAudioChunk(-1));
     $("audio-next-btn").addEventListener("click", () => jumpAudioChunk(1));
     $("audio-stop-btn").addEventListener("click", stopAudio);
+
+    const audioSeek = $("audio-seek");
+    if (audioSeek) {
+      audioSeek.addEventListener("input", () => {
+        const p = state.playback;
+        if (!p.isBookMode || !p.totalChunks) return;
+        p.isSeeking = true;
+        const frac = Math.max(0, Math.min(1, parseInt(audioSeek.value, 10) / 1000));
+        const totalSec = currentBookTotalSec();
+        const targetSec = Math.round(frac * totalSec);
+        const targetChunk = Math.min(p.totalChunks - 1, Math.floor(frac * p.totalChunks));
+        const pct = Math.round(frac * 1000) / 10;
+        audioSeek.style.background = `linear-gradient(90deg, var(--primary) 0%, var(--primary) ${pct}%, var(--border) ${pct}%)`;
+        $("audio-cur-time").textContent = formatClock(targetSec);
+        $("audio-sub").textContent = `${formatClock(targetSec)} • భాగం ${targetChunk + 1} / ${p.totalChunks} కు వెళ్ళండి`;
+      });
+      audioSeek.addEventListener("change", async () => {
+        unlockAudioElement();
+        const p = state.playback;
+        p.isSeeking = false;
+        if (!p.isBookMode || !p.totalChunks) return;
+        const frac = Math.max(0, Math.min(1, parseInt(audioSeek.value, 10) / 1000));
+        const targetChunk = Math.min(p.totalChunks - 1, Math.floor(frac * p.totalChunks));
+        p.sessionId += 1;
+        const sid = p.sessionId;
+        p.isPlaying = true;
+        stopCurrentOutputOnly();
+        await loadAndPlayChunk(sid, targetChunk);
+      });
+    }
+
     document.querySelectorAll(".speed-pill").forEach((btn) => {
       btn.addEventListener("click", () => {
         const rate = parseFloat(btn.dataset.rate);
         state.playback.rate = rate;
         updateAudioBar();
+        if (state.activeBook) {
+          const estRead = formatDurationTe(estimateBookSeconds(state.activeBook, rate));
+          $("reader-meta").textContent = `మొత్తం ${state.activeBook.total_chunks} భాగాలు • వినడానికి ${estRead}`;
+        }
         if (state.playback.isPlaying) {
           if (useServerNeuralTts() && state.playback.currentAudio) {
             state.playback.currentAudio.playbackRate = rate;

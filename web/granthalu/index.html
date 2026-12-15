@@ -150,8 +150,10 @@
 
     <!-- Moksha Music Style Floating Audio Player -->
     <footer id="audio-bar" class="audio-bar hidden">
-      <div class="audio-progress" aria-hidden="true">
-        <div id="audio-progress-fill" class="audio-progress-fill"></div>
+      <div id="audio-seek-row" class="audio-seek-row">
+        <span id="audio-cur-time" class="seek-time">0:00</span>
+        <input id="audio-seek" type="range" min="0" max="1000" value="0" step="1" class="audio-seek-slider" aria-label="పుస్తక సమయానికి స్లైడ్ చేయండి" title="సమయానికి స్లైడ్ చేయండి" />
+        <span id="audio-tot-time" class="seek-time">0:00</span>
       </div>
 
       <div class="audio-row-top">

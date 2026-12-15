@@ -10,10 +10,9 @@ from typing import Any
 from .config import Settings
 
 _TTS_MODELS = (
-    "gemini-3.8-flash-tts",
     "gemini-3.8-flash-lite-tts",
+    "gemini-3.8-flash-tts",
     "gemini-3.1-flash-tts-preview",
-    "gemini-2.5-flash-preview-tts",
 )
 
 _STT_MODELS = (
@@ -27,9 +26,20 @@ _ALLOWED_VOICES = {"Kore", "Aoede", "Puck", "Charon", "Zephyr"}
 
 _CACHE_LOCK = threading.Lock()
 _AUDIO_CACHE: OrderedDict[tuple[str, str], tuple[bytes, str]] = OrderedDict()
-_MAX_CACHE_ITEMS = 96
+_CLIENT_CACHE: dict[str, Any] = {}
+_MAX_CACHE_ITEMS = 120
 _WORKING_TTS_MODEL: str | None = None
 _WORKING_STT_MODEL: str | None = None
+
+
+def _get_genai_client(api_key: str) -> Any:
+    with _CACHE_LOCK:
+        client = _CLIENT_CACHE.get(api_key)
+        if client is None:
+            from google import genai
+            client = genai.Client(api_key=api_key)
+            _CLIENT_CACHE[api_key] = client
+        return client
 
 
 def _clean_for_tts(text: str) -> str:
@@ -77,10 +87,9 @@ def synthesize_telugu_speech(
 
     global _WORKING_TTS_MODEL
     if settings.has_gemini_key:
-        from google import genai
         from google.genai import types
 
-        client = genai.Client(api_key=settings.gemini_api_key)
+        client = _get_genai_client(settings.gemini_api_key)
         candidates_order = (
             ([_WORKING_TTS_MODEL] + [m for m in _TTS_MODELS if m != _WORKING_TTS_MODEL])
             if _WORKING_TTS_MODEL
@@ -136,10 +145,9 @@ def transcribe_telugu_audio(audio_bytes: bytes, mime_type: str, settings: Settin
     if not settings.has_gemini_key:
         raise ValueError("సర్వర్‌లో GEMINI_API_KEY సెట్ చేసినప్పుడు మాత్రమే ఆడియో ట్రాన్‌స్క్రిప్షన్ పనిచేస్తుంది.")
 
-    from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=settings.gemini_api_key)
+    client = _get_genai_client(settings.gemini_api_key)
     prompt = (
         "Listen to this spoken Telugu spiritual/devotional question and transcribe it accurately "
         "in clean UTF-8 Telugu script. Return only the transcribed Telugu text without commentary."

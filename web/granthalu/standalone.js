@@ -18,7 +18,7 @@
   ];
 
   const QA_MODELS = ["gemini-3.6-flash", "gemini-2.5-flash", "gemini-flash-latest"];
-  const TTS_MODELS = ["gemini-2.5-flash-preview-tts", "gemini-3.8-flash-tts"];
+  const TTS_MODELS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview"];
   const preferredModel = { qa: null, tts: null };
 
   // Common Romanized Telugu (Tanglish) & English spiritual terms mapped to Telugu script
