@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#121212" />
+  <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icon-512.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
   <title>Moksha Music — Web App</title>
@@ -317,6 +319,76 @@
       border: 1px solid rgba(255, 255, 255, 0.25);
       font-weight: 700;
     }
+    .pill-btn.top-record {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-weight: 700;
+    }
+    .pill-btn.top-record.recording {
+      animation: rec-pulse 1.15s infinite;
+      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+    }
+    @keyframes rec-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .wisdom-home-card {
+      margin: 4px 0 16px;
+      padding: 13px 15px;
+      border-radius: 16px;
+      background: radial-gradient(circle at 8% 20%, rgba(245, 183, 76, 0.16), transparent 60%),
+                  linear-gradient(135deg, rgba(29, 185, 84, 0.1), var(--surface));
+      border: 1px solid rgba(245, 183, 76, 0.35);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .wisdom-home-card.visible { display: flex; }
+    .wisdom-home-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .wisdom-home-badge { font-size: 0.74rem; font-weight: 800; color: #f5b74c; }
+    .wisdom-home-src { font-size: 0.74rem; color: var(--muted); }
+    .wisdom-home-text {
+      font-size: 0.9rem; line-height: 1.55; color: var(--text);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .wisdom-home-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    /* Recorder Modal Styles */
+    .rec-status-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 14px; margin-bottom: 10px;
+    }
+    .rec-dot {
+      display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+      background: var(--muted); margin-right: 7px; vertical-align: middle;
+    }
+    .rec-dot.live { background: #ef4444; animation: rec-pulse 1s infinite; }
+    .rec-dot.paused { background: #f59e0b; }
+    .rec-timer { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
+    .rec-canvas {
+      width: 100%; height: 68px; border-radius: 12px;
+      background: var(--bg-bottom); border: 1px solid var(--border);
+      margin-bottom: 10px; display: block;
+    }
+    .rec-controls-row {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .rec-controls-row .pill-btn { flex: 1; min-width: 105px; text-align: center; padding: 10px 12px; }
+    .rec-progress-wrap {
+      width: 100%; height: 6px; border-radius: 999px; background: var(--surface-2);
+      overflow: hidden; margin: 8px 0; display: none;
+    }
+    .rec-progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.15s; }
+    .rec-preview-box {
+      background: var(--surface-2); border: 1px solid rgba(29, 185, 84, 0.35);
+      border-radius: 14px; padding: 12px; margin-top: 8px; display: none;
+      flex-direction: column; gap: 8px;
+    }
+    .rec-preview-box audio { width: 100%; height: 38px; }
+    .rec-save-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .rec-save-row .pill-btn { flex: 1; min-width: 115px; }
     .granthalu-overlay {
       position: fixed;
       inset: 0;
@@ -329,16 +401,7 @@
       display: none !important;
     }
     .granthalu-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px 12px;
-      background: rgba(18, 18, 22, 0.96);
-      backdrop-filter: blur(14px);
-      color: #fff;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      flex-shrink: 0;
+      display: none;
     }
     .granthalu-frame {
       flex: 1;
@@ -356,6 +419,7 @@
     </div>
     <div class="header-actions">
       <button class="pill-btn top-granthalu" id="granthalu-btn" title="99 తెలుగు గ్రంథాలు & AI">📖 గ్రంథాలు AI</button>
+      <button class="pill-btn top-record" id="record-btn" title="Record Sound & Save as MP3">🎙 Record</button>
       <input id="search" class="search-box" type="search" placeholder="Search songs..." style="display:none;" />
       <button class="pill-btn top-sleep" id="sleep-btn" title="Sleep Timer">🌙 Sleep</button>
       <button class="pill-btn top-eq" id="eq-btn" title="Equalizer & Speed">🎛️ EQ</button>
@@ -375,6 +439,19 @@
 
   <main>
     <div id="sleep-banner" class="sleep-banner" style="display:none;"></div>
+
+    <div id="wisdom-home-card" class="wisdom-home-card">
+      <div class="wisdom-home-top">
+        <span class="wisdom-home-badge">✨ నేటి జ్ఞాన వాక్యం</span>
+        <span id="wisdom-home-src" class="wisdom-home-src"></span>
+      </div>
+      <div id="wisdom-home-text" class="wisdom-home-text"></div>
+      <div class="wisdom-home-actions">
+        <button class="pill-btn primary" id="wisdom-read-btn">📖 చదవండి</button>
+        <button class="pill-btn" id="wisdom-listen-btn">▶ వినండి</button>
+        <button class="pill-btn" id="wisdom-continue-btn" style="display:none;">↻ చివరిగా చదివిన చోటు</button>
+      </div>
+    </div>
 
     <div class="section-header" id="albums-header"><h2>Albums & Playlists</h2></div>
     <div id="album-row" class="album-row"></div>
@@ -646,17 +723,74 @@
     </div>
   </div>
 
-  <div id="granthalu-overlay" class="granthalu-overlay hidden" role="region" aria-label="తెలుగు గ్రంథాలయ AI">
-    <div class="granthalu-topbar">
-      <button class="pill-btn" id="granthalu-back-btn">🎵 Back to Moksha Music</button>
-      <span style="font-size:0.9rem;font-weight:700;">త్రైత గ్రంథాలయ AI (99 తెలుగు గ్రంథాలు)</span>
-      <span style="width:12px;"></span>
+  <!-- Sound Recorder (Save as MP3) Modal -->
+  <div id="record-modal" class="modal-backdrop">
+    <div class="modal" style="max-width:480px;">
+      <h3>🎙 Sound Recorder (Save as MP3)</h3>
+      <div class="modal-body-scroll">
+        <p style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;">Audio Source</p>
+        <div class="chip-row" id="rec-source-chips" style="margin-bottom:10px;">
+          <button type="button" class="pill-btn primary" data-source="mic">🎤 Microphone</button>
+          <button type="button" class="pill-btn" data-source="system" id="rec-sys-btn">🖥 Tab / System Audio</button>
+        </div>
+
+        <label for="rec-name-input" style="font-size:0.78rem;color:var(--muted);display:block;margin-bottom:4px;">Recording Name</label>
+        <input id="rec-name-input" type="text" placeholder="e.g. Morning Bhajan" />
+
+        <p style="font-size:0.78rem;color:var(--muted);margin-bottom:6px;">MP3 Quality</p>
+        <div class="chip-row" id="rec-bitrate-chips" style="margin-bottom:10px;">
+          <button type="button" class="pill-btn" data-br="64">64 kbps (Voice)</button>
+          <button type="button" class="pill-btn primary" data-br="128">128 kbps (Standard)</button>
+          <button type="button" class="pill-btn" data-br="192">192 kbps (High)</button>
+        </div>
+
+        <div class="rec-status-row">
+          <div><span id="rec-dot" class="rec-dot"></span><span id="rec-status-text" style="font-size:0.86rem;font-weight:700;">Ready</span></div>
+          <div id="rec-timer" class="rec-timer">00:00</div>
+        </div>
+
+        <canvas id="rec-meter" class="rec-canvas" width="440" height="68"></canvas>
+
+        <div class="rec-controls-row">
+          <button type="button" class="pill-btn top-record" id="rec-start-btn">● Start</button>
+          <button type="button" class="pill-btn" id="rec-pause-btn" disabled>⏸ Pause</button>
+          <button type="button" class="pill-btn primary" id="rec-stop-btn" disabled>⏹ Stop &amp; MP3</button>
+        </div>
+
+        <div id="rec-progress-wrap" class="rec-progress-wrap">
+          <div id="rec-progress-fill" class="rec-progress-fill"></div>
+        </div>
+
+        <div id="rec-preview-box" class="rec-preview-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong style="font-size:0.86rem;color:var(--green);">✅ MP3 Ready</strong>
+            <span id="rec-file-info" style="font-size:0.76rem;color:var(--muted);"></span>
+          </div>
+          <audio id="rec-preview-audio" controls playsinline></audio>
+          <div class="rec-save-row">
+            <button type="button" class="pill-btn primary" id="rec-download-mp3-btn">⬇ Save as MP3</button>
+            <button type="button" class="pill-btn hero-play" id="rec-save-lib-btn">➕ Add to Library</button>
+            <button type="button" class="pill-btn" id="rec-share-btn">📤 Share</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:8px;">
+            <button type="button" class="pill-btn" id="rec-download-wav-btn" style="font-size:0.74rem;padding:5px 10px;">WAV copy</button>
+            <button type="button" class="pill-btn danger" id="rec-discard-btn" style="font-size:0.74rem;padding:5px 10px;">Discard</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="pill-btn" id="rec-close-btn">Close</button>
+      </div>
     </div>
+  </div>
+
+  <div id="granthalu-overlay" class="granthalu-overlay hidden" role="region" aria-label="తెలుగు గ్రంథాలయ AI">
     <iframe id="granthalu-frame" class="granthalu-frame" allow="microphone" title="త్రైత గ్రంథాలయ AI"></iframe>
   </div>
 
   <audio id="audio" crossorigin="anonymous"></audio>
 
+  <script src="vendor/lame.min.js"></script>
   <script>
     const R2_BASE = "https://pub-1aa454e6993b4b5e9542781784d08b27.r2.dev";
     const STORAGE_KEY = "moksha_music_web_library_v1";
@@ -1502,32 +1636,557 @@
     document.getElementById("local-folder-input").onchange = (e) => addFilesAsLocalAlbums(e.target.files, true);
     document.getElementById("local-file-input").onchange = (e) => addFilesAsLocalAlbums(e.target.files, false);
 
-    // Moksha Music <-> Granthalu AI Overlay Integration
+    // Moksha Music <-> Granthalu AI Overlay Integration (single unified header via ?embedded=1)
     const granthaluOverlay = document.getElementById("granthalu-overlay");
     const granthaluFrame = document.getElementById("granthalu-frame");
 
-    function resolveGranthaluUrl() {
+    function resolveGranthaluUrl(extraParams = {}) {
+      const qs = new URLSearchParams({ embedded: "1", ...extraParams });
       if (window.location.protocol.startsWith("http")) {
-        return "/granthalu/";
+        return `/granthalu/?${qs.toString()}`;
       }
-      return "http://127.0.0.1:8000/granthalu/?apiBase=http%3A%2F%2F127.0.0.1%3A8000";
+      qs.set("apiBase", "http://127.0.0.1:8000");
+      return `http://127.0.0.1:8000/granthalu/?${qs.toString()}`;
     }
 
-    document.getElementById("granthalu-btn").onclick = () => {
+    function openGranthalu(extraParams = {}) {
       if (!audio.paused) audio.pause();
-      const targetUrl = resolveGranthaluUrl();
-      if (granthaluFrame.getAttribute("data-loaded-url") !== targetUrl) {
+      const targetUrl = resolveGranthaluUrl(extraParams);
+      const hasDeepLink = Boolean(extraParams.openBook);
+      if (hasDeepLink || granthaluFrame.getAttribute("data-loaded-url") !== targetUrl) {
         granthaluFrame.src = targetUrl;
         granthaluFrame.setAttribute("data-loaded-url", targetUrl);
       }
       granthaluOverlay.classList.remove("hidden");
+    }
+
+    document.getElementById("granthalu-btn").onclick = () => openGranthalu();
+
+    window.addEventListener("message", (ev) => {
+      if (ev.data && ev.data.type === "moksha-close-granthalu") {
+        granthaluOverlay.classList.add("hidden");
+        renderHomeWisdomCard();
+      }
+    });
+
+    // Moksha Home: Daily Wisdom & Continue Reading Card
+    async function renderHomeWisdomCard() {
+      const card = document.getElementById("wisdom-home-card");
+      const srcEl = document.getElementById("wisdom-home-src");
+      const txtEl = document.getElementById("wisdom-home-text");
+      const contBtn = document.getElementById("wisdom-continue-btn");
+      if (!card) return;
+
+      let wisdom = null;
+      try {
+        const cached = JSON.parse(localStorage.getItem("thraitha_daily_wisdom_v1") || "null");
+        const today = new Date().toISOString().slice(0, 10);
+        if (cached && cached.date === today && cached.quote) wisdom = cached;
+      } catch {}
+
+      if (!wisdom && window.location.protocol.startsWith("http")) {
+        try {
+          const r = await fetch("/api/daily-wisdom");
+          if (r.ok) {
+            const d = await r.json();
+            if (d && d.quote) {
+              wisdom = d;
+              localStorage.setItem("thraitha_daily_wisdom_v1", JSON.stringify(d));
+            }
+          }
+        } catch {}
+      }
+
+      let lastRead = null;
+      try {
+        lastRead = JSON.parse(localStorage.getItem("thraitha_last_read_v1") || "null");
+      } catch {}
+
+      if (wisdom) {
+        const pfx = wisdom.book_number != null ? `${wisdom.book_number}) ` : "";
+        srcEl.textContent = `${pfx}${wisdom.book_title}`;
+        txtEl.textContent = wisdom.quote;
+        document.getElementById("wisdom-read-btn").onclick = () =>
+          openGranthalu({ openBook: String(wisdom.book_id), chunk: String(wisdom.chunk_index || 0) });
+        document.getElementById("wisdom-listen-btn").onclick = () =>
+          openGranthalu({ openBook: String(wisdom.book_id), chunk: String(wisdom.chunk_index || 0), play: "1" });
+      } else {
+        srcEl.textContent = "99 తెలుగు గ్రంథాలు";
+        txtEl.textContent = "త్రైత సిద్ధాంత గ్రంథాలను చదవండి, వినండి లేదా AI ను ప్రశ్నించండి.";
+        document.getElementById("wisdom-read-btn").onclick = () => openGranthalu();
+        document.getElementById("wisdom-listen-btn").style.display = "none";
+      }
+
+      if (lastRead && lastRead.bookId) {
+        contBtn.style.display = "inline-block";
+        contBtn.textContent = `↻ ${lastRead.bookTitle} (భాగం ${(lastRead.chunkIndex || 0) + 1})`;
+        contBtn.onclick = () =>
+          openGranthalu({ openBook: String(lastRead.bookId), chunk: String(lastRead.chunkIndex || 0) });
+      } else {
+        contBtn.style.display = "none";
+      }
+      card.classList.add("visible");
+    }
+
+    // Sound Recorder with in-browser MP3 encoding (lamejs)
+    const rec = {
+      source: "mic",
+      bitrate: 128,
+      active: false,
+      paused: false,
+      stream: null,
+      ctx: null,
+      sourceNode: null,
+      processor: null,
+      analyser: null,
+      rafId: null,
+      sampleRate: 44100,
+      chunks: [],
+      elapsedMs: 0,
+      lastTickAt: 0,
+      timerId: null,
+      mp3Blob: null,
+      wavBlob: null,
+      previewUrl: "",
+      durationMs: 0,
     };
 
-    document.getElementById("granthalu-back-btn").onclick = () => {
-      granthaluOverlay.classList.add("hidden");
+    const recBtn = document.getElementById("record-btn");
+    const recStartBtn = document.getElementById("rec-start-btn");
+    const recPauseBtn = document.getElementById("rec-pause-btn");
+    const recStopBtn = document.getElementById("rec-stop-btn");
+    const recDot = document.getElementById("rec-dot");
+    const recStatusText = document.getElementById("rec-status-text");
+    const recTimerEl = document.getElementById("rec-timer");
+    const recCanvas = document.getElementById("rec-meter");
+    const recCtx2d = recCanvas.getContext("2d");
+    const recSysBtn = document.getElementById("rec-sys-btn");
+
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== "function") {
+      recSysBtn.style.display = "none";
+    }
+
+    function defaultRecName() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `Moksha-Recording-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+    }
+
+    function sanitizeFileName(raw) {
+      return (raw || "").trim().replace(/[\\/:*?"<>|]+/g, "_").slice(0, 80) || defaultRecName();
+    }
+
+    function formatRecTime(ms) {
+      const total = Math.max(0, Math.floor(ms / 1000));
+      return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+    }
+
+    function clearMeter() {
+      recCtx2d.clearRect(0, 0, recCanvas.width, recCanvas.height);
+      recCtx2d.strokeStyle = "rgba(255,255,255,0.18)";
+      recCtx2d.beginPath();
+      recCtx2d.moveTo(0, recCanvas.height / 2);
+      recCtx2d.lineTo(recCanvas.width, recCanvas.height / 2);
+      recCtx2d.stroke();
+    }
+    clearMeter();
+
+    function drawMeter() {
+      if (!rec.active || !rec.analyser) return;
+      const buf = new Uint8Array(rec.analyser.frequencyBinCount);
+      rec.analyser.getByteTimeDomainData(buf);
+      recCtx2d.clearRect(0, 0, recCanvas.width, recCanvas.height);
+      recCtx2d.lineWidth = 2.4;
+      recCtx2d.strokeStyle = rec.paused ? "#f59e0b" : "#1db954";
+      recCtx2d.beginPath();
+      const slice = recCanvas.width / buf.length;
+      for (let i = 0; i < buf.length; i++) {
+        const y = (buf[i] / 128.0) * (recCanvas.height / 2);
+        if (i === 0) recCtx2d.moveTo(0, y);
+        else recCtx2d.lineTo(i * slice, y);
+      }
+      recCtx2d.stroke();
+      rec.rafId = requestAnimationFrame(drawMeter);
+    }
+
+    function updateRecHeaderBadge() {
+      if (rec.active) {
+        recBtn.classList.add("recording");
+        recBtn.textContent = `${rec.paused ? "⏸" : "⏺"} ${formatRecTime(rec.elapsedMs)}`;
+      } else {
+        recBtn.classList.remove("recording");
+        recBtn.textContent = "🎙 Record";
+      }
+    }
+
+    function setRecUiState(mode) {
+      recDot.className = "rec-dot" + (mode === "live" ? " live" : mode === "paused" ? " paused" : "");
+      if (mode === "idle") {
+        recStatusText.textContent = "Ready";
+        recStartBtn.disabled = false;
+        recPauseBtn.disabled = true;
+        recPauseBtn.textContent = "⏸ Pause";
+        recStopBtn.disabled = true;
+      } else if (mode === "live") {
+        recStatusText.textContent = "Recording...";
+        recStartBtn.disabled = true;
+        recPauseBtn.disabled = false;
+        recPauseBtn.textContent = "⏸ Pause";
+        recStopBtn.disabled = false;
+      } else if (mode === "paused") {
+        recStatusText.textContent = "Paused";
+        recStartBtn.disabled = true;
+        recPauseBtn.disabled = false;
+        recPauseBtn.textContent = "▶ Resume";
+        recStopBtn.disabled = false;
+      } else if (mode === "encoding") {
+        recStatusText.textContent = "Encoding MP3...";
+        recStartBtn.disabled = true;
+        recPauseBtn.disabled = true;
+        recStopBtn.disabled = true;
+      }
+    }
+
+    function releaseRecStreams() {
+      if (rec.rafId) { cancelAnimationFrame(rec.rafId); rec.rafId = null; }
+      if (rec.timerId) { clearInterval(rec.timerId); rec.timerId = null; }
+      try { rec.processor?.disconnect(); } catch {}
+      try { rec.sourceNode?.disconnect(); } catch {}
+      try { rec.analyser?.disconnect(); } catch {}
+      rec.stream?.getTracks().forEach((t) => t.stop());
+      try { rec.ctx?.close(); } catch {}
+      rec.stream = null; rec.ctx = null; rec.sourceNode = null; rec.processor = null; rec.analyser = null;
+    }
+
+    function resetRecPreview() {
+      if (rec.previewUrl) { URL.revokeObjectURL(rec.previewUrl); rec.previewUrl = ""; }
+      rec.mp3Blob = null;
+      rec.wavBlob = null;
+      document.getElementById("rec-preview-box").style.display = "none";
+      document.getElementById("rec-preview-audio").removeAttribute("src");
+    }
+
+    function mergeFloat32(chunks) {
+      let total = 0;
+      for (const c of chunks) total += c.length;
+      const out = new Float32Array(total);
+      let off = 0;
+      for (const c of chunks) { out.set(c, off); off += c.length; }
+      return out;
+    }
+
+    function floatToInt16(samples) {
+      const out = new Int16Array(samples.length);
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      return out;
+    }
+
+    function encodeWavBlob(int16, sampleRate) {
+      const buf = new ArrayBuffer(44 + int16.byteLength);
+      const v = new DataView(buf);
+      const wStr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+      wStr(0, "RIFF"); v.setUint32(4, 36 + int16.byteLength, true);
+      wStr(8, "WAVE"); wStr(12, "fmt "); v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true);
+      v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      wStr(36, "data"); v.setUint32(40, int16.byteLength, true);
+      new Uint8Array(buf, 44).set(new Uint8Array(int16.buffer));
+      return new Blob([buf], { type: "audio/wav" });
+    }
+
+    async function encodeMp3Blob(int16, sampleRate, kbps, onProgress) {
+      if (typeof window.lamejs === "undefined" || !window.lamejs.Mp3Encoder) {
+        return null;
+      }
+      const enc = new window.lamejs.Mp3Encoder(1, sampleRate, kbps);
+      const block = 1152;
+      const mp3Parts = [];
+      const total = int16.length;
+      let iter = 0;
+      for (let i = 0; i < total; i += block) {
+        const slice = int16.subarray(i, Math.min(i + block, total));
+        const chunk = enc.encodeBuffer(slice);
+        if (chunk.length > 0) mp3Parts.push(new Int8Array(chunk));
+        if (++iter % 35 === 0) {
+          onProgress?.(Math.min(98, Math.round((i / total) * 100)));
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
+      const end = enc.flush();
+      if (end.length > 0) mp3Parts.push(new Int8Array(end));
+      onProgress?.(100);
+      return new Blob(mp3Parts, { type: "audio/mpeg" });
+    }
+
+    async function startRecording() {
+      if (rec.active) return;
+      if (!navigator.mediaDevices) {
+        showToast("Recording not supported in this browser");
+        return;
+      }
+      resetRecPreview();
+      try {
+        let stream;
+        if (rec.source === "system" && navigator.mediaDevices.getDisplayMedia) {
+          const disp = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+          const audioTracks = disp.getAudioTracks();
+          if (!audioTracks.length) {
+            disp.getTracks().forEach((t) => t.stop());
+            throw new Error("No audio track shared. Check 'Share audio' when picking a tab.");
+          }
+          // Stop video track immediately so we only keep audio
+          disp.getVideoTracks().forEach((t) => t.stop());
+          stream = new MediaStream(audioTracks);
+        } else {
+          if (!audio.paused) audio.pause();
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+            });
+          } catch {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          }
+        }
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        if (ctx.state === "suspended") await ctx.resume();
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        const processor = ctx.createScriptProcessor(4096, src.channelCount >= 2 ? 2 : 1, 1);
+
+        rec.stream = stream;
+        rec.ctx = ctx;
+        rec.sourceNode = src;
+        rec.analyser = analyser;
+        rec.processor = processor;
+        rec.sampleRate = ctx.sampleRate || 44100;
+        rec.chunks = [];
+        rec.elapsedMs = 0;
+        rec.lastTickAt = Date.now();
+        rec.active = true;
+        rec.paused = false;
+
+        processor.onaudioprocess = (ev) => {
+          if (!rec.active || rec.paused) return;
+          const chCount = ev.inputBuffer.numberOfChannels;
+          const left = ev.inputBuffer.getChannelData(0);
+          if (chCount >= 2) {
+            const right = ev.inputBuffer.getChannelData(1);
+            const mono = new Float32Array(left.length);
+            for (let i = 0; i < left.length; i++) mono[i] = (left[i] + right[i]) * 0.5;
+            rec.chunks.push(mono);
+          } else {
+            rec.chunks.push(new Float32Array(left));
+          }
+        };
+
+        // Keep ScriptProcessor alive without echoing audio back to speakers
+        const silentGain = ctx.createGain();
+        silentGain.gain.value = 0;
+        src.connect(analyser);
+        analyser.connect(processor);
+        processor.connect(silentGain);
+        silentGain.connect(ctx.destination);
+
+        stream.getAudioTracks()[0]?.addEventListener("ended", () => {
+          if (rec.active) stopRecordingAndEncode();
+        });
+
+        setRecUiState("live");
+        recTimerEl.textContent = "00:00";
+        updateRecHeaderBadge();
+        drawMeter();
+        rec.timerId = setInterval(() => {
+          if (rec.active && !rec.paused) {
+            const now = Date.now();
+            rec.elapsedMs += now - rec.lastTickAt;
+            rec.lastTickAt = now;
+            recTimerEl.textContent = formatRecTime(rec.elapsedMs);
+            updateRecHeaderBadge();
+          }
+        }, 250);
+      } catch (err) {
+        releaseRecStreams();
+        rec.active = false;
+        setRecUiState("idle");
+        updateRecHeaderBadge();
+        showToast(err?.message || "Microphone permission denied");
+      }
+    }
+
+    function togglePauseRecording() {
+      if (!rec.active) return;
+      if (rec.paused) {
+        rec.paused = false;
+        rec.lastTickAt = Date.now();
+        setRecUiState("live");
+      } else {
+        rec.elapsedMs += Date.now() - rec.lastTickAt;
+        rec.paused = true;
+        setRecUiState("paused");
+      }
+      updateRecHeaderBadge();
+    }
+
+    async function stopRecordingAndEncode() {
+      if (!rec.active) return;
+      if (!rec.paused) rec.elapsedMs += Date.now() - rec.lastTickAt;
+      rec.active = false;
+      rec.paused = false;
+      const sampleRate = rec.sampleRate;
+      const rawChunks = rec.chunks;
+      rec.durationMs = rec.elapsedMs;
+      releaseRecStreams();
+      clearMeter();
+      updateRecHeaderBadge();
+
+      if (!rawChunks.length) {
+        setRecUiState("idle");
+        showToast("No audio captured");
+        return;
+      }
+
+      setRecUiState("encoding");
+      const pWrap = document.getElementById("rec-progress-wrap");
+      const pFill = document.getElementById("rec-progress-fill");
+      pWrap.style.display = "block";
+      pFill.style.width = "5%";
+
+      const merged = mergeFloat32(rawChunks);
+      const int16 = floatToInt16(merged);
+      rec.wavBlob = encodeWavBlob(int16, sampleRate);
+      rec.mp3Blob = await encodeMp3Blob(int16, sampleRate, rec.bitrate, (pct) => {
+        pFill.style.width = `${pct}%`;
+      });
+
+      pWrap.style.display = "none";
+      setRecUiState("idle");
+
+      const finalBlob = rec.mp3Blob || rec.wavBlob;
+      rec.previewUrl = URL.createObjectURL(finalBlob);
+      document.getElementById("rec-preview-audio").src = rec.previewUrl;
+      const sizeKb = Math.max(1, Math.round(finalBlob.size / 1024));
+      const sizeText = sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(2)} MB` : `${sizeKb} KB`;
+      document.getElementById("rec-file-info").textContent =
+        `${rec.mp3Blob ? `${rec.bitrate} kbps MP3` : "WAV"} • ${formatRecTime(rec.durationMs)} • ${sizeText}`;
+      document.getElementById("rec-download-mp3-btn").style.display = rec.mp3Blob ? "inline-block" : "none";
+      document.getElementById("rec-preview-box").style.display = "flex";
+      showToast(rec.mp3Blob ? "MP3 recording ready!" : "Encoder unavailable — WAV ready");
+    }
+
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    recBtn.onclick = () => {
+      if (!document.getElementById("rec-name-input").value.trim() && !rec.active) {
+        document.getElementById("rec-name-input").value = defaultRecName();
+      }
+      openModal("record-modal");
+    };
+    document.getElementById("rec-close-btn").onclick = () => closeModal("record-modal");
+    document.querySelectorAll("#rec-source-chips button").forEach((b) => {
+      b.onclick = () => {
+        if (rec.active) return;
+        rec.source = b.dataset.source;
+        document.querySelectorAll("#rec-source-chips button").forEach((x) => x.classList.remove("primary"));
+        b.classList.add("primary");
+      };
+    });
+    document.querySelectorAll("#rec-bitrate-chips button").forEach((b) => {
+      b.onclick = () => {
+        rec.bitrate = parseInt(b.dataset.br, 10) || 128;
+        document.querySelectorAll("#rec-bitrate-chips button").forEach((x) => x.classList.remove("primary"));
+        b.classList.add("primary");
+      };
+    });
+    recStartBtn.onclick = startRecording;
+    recPauseBtn.onclick = togglePauseRecording;
+    recStopBtn.onclick = stopRecordingAndEncode;
+
+    document.getElementById("rec-download-mp3-btn").onclick = () => {
+      if (!rec.mp3Blob) return;
+      const name = sanitizeFileName(document.getElementById("rec-name-input").value);
+      triggerBlobDownload(rec.mp3Blob, `${name}.mp3`);
+      showToast(`Saved ${name}.mp3`);
+    };
+    document.getElementById("rec-download-wav-btn").onclick = () => {
+      if (!rec.wavBlob) return;
+      const name = sanitizeFileName(document.getElementById("rec-name-input").value);
+      triggerBlobDownload(rec.wavBlob, `${name}.wav`);
+    };
+    document.getElementById("rec-discard-btn").onclick = () => {
+      resetRecPreview();
+      recTimerEl.textContent = "00:00";
+    };
+    document.getElementById("rec-share-btn").onclick = async () => {
+      const blob = rec.mp3Blob || rec.wavBlob;
+      if (!blob) return;
+      const ext = rec.mp3Blob ? "mp3" : "wav";
+      const name = sanitizeFileName(document.getElementById("rec-name-input").value);
+      const file = new File([blob], `${name}.${ext}`, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ title: name, files: [file] });
+        } catch {}
+      } else {
+        triggerBlobDownload(blob, `${name}.${ext}`);
+        showToast("Share not supported here — file downloaded");
+      }
+    };
+    document.getElementById("rec-save-lib-btn").onclick = async () => {
+      const blob = rec.mp3Blob || rec.wavBlob;
+      if (!blob) return;
+      const title = sanitizeFileName(document.getElementById("rec-name-input").value);
+      const albumId = "local-my-recordings";
+      const track = {
+        id: `rec-${Date.now()}`,
+        title,
+        artist: "My Recording",
+        albumTitle: "My Recordings",
+        durationMs: rec.durationMs || 0,
+        blob,
+      };
+      try {
+        const db = await openLocalDb();
+        const existing = await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).get(albumId);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+        const tracks = existing && Array.isArray(existing.tracks) ? [track, ...existing.tracks] : [track];
+        await saveLocalAlbumsToDb([{ id: albumId, title: "My Recordings", artist: "Recorded Audio", tracks }]);
+        await restoreLocalAlbumsFromDb();
+        selectedAlbumId = albumId;
+        render();
+        showToast(`Added "${title}" to My Recordings!`);
+      } catch {
+        showToast("Could not save to library");
+      }
     };
 
-    Promise.all([restoreLocalAlbumsFromDb(), refreshOfflineCacheIndex()]).then(loadCatalog);
+    if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    Promise.all([restoreLocalAlbumsFromDb(), refreshOfflineCacheIndex()]).then(() => {
+      loadCatalog();
+      renderHomeWisdomCard();
+    });
   </script>
 </body>
 </html>

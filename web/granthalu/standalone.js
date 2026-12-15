@@ -560,7 +560,36 @@
     }
   }
 
-  async function askQuestion(question, apiKey = "", topK = 12) {
+  const FOLLOWUP_MARKERS = [
+    "ఉదాహరణ", "సరళంగా", "ఇంకా", "వివరంగా", "దీనికి", "దానికి",
+    "దీని", "దాని", "అది", "ఇది", "example", "simple", "more", "explain", "detail"
+  ];
+
+  async function getDailyWisdom() {
+    await ensureReady();
+    const candidates = store.flatChunks.filter((e) => {
+      const len = (e.chunk.content || "").length;
+      return len >= 180 && len <= 900;
+    });
+    const pool = candidates.length ? candidates : store.flatChunks;
+    if (!pool.length) return null;
+    const now = new Date();
+    const iso = now.toISOString().slice(0, 10);
+    const seed = parseInt(iso.replace(/-/g, ""), 10) || 20260101;
+    const picked = pool[seed % pool.length];
+    return {
+      date: iso,
+      book_id: picked.book.id,
+      book_number: picked.book.book_number,
+      book_title: picked.book.title_te,
+      chunk_index: picked.chunk.chunk_index,
+      heading: picked.chunk.heading,
+      page_label: picked.chunk.page_label,
+      quote: makeExcerpt(picked.chunk.content, 260),
+    };
+  }
+
+  async function askQuestion(question, apiKey = "", topK = 12, history = []) {
     await ensureReady();
     const readBook = detectReadBookIntent(question);
     if (readBook) {
@@ -574,13 +603,33 @@
         read_start_chunk: 0,
         references: [],
         used_gemini: false,
+        search_terms: [],
       };
     }
 
+    const safeHist = Array.isArray(history)
+      ? history.filter((h) => h && h.text).slice(-4)
+      : [];
+    const baseTerms = cleanTerms(question);
+    let searchQuery = question;
+    if (safeHist.length) {
+      const qLow = (question || "").toLowerCase();
+      const isFollowup = baseTerms.length <= 3 || FOLLOWUP_MARKERS.some((m) => qLow.includes(m));
+      if (isFollowup) {
+        const prevUser = safeHist
+          .filter((h) => h.role === "user")
+          .map((h) => String(h.text).slice(0, 120))
+          .join(" ")
+          .slice(-180);
+        if (prevUser) searchQuery = `${prevUser} ${question}`.trim();
+      }
+    }
+
     const aiAvailable = isAiReady(apiKey);
-    const terms = cleanTerms(question);
-    const expanded = aiAvailable ? await expandSearchTerms(question, apiKey) : [];
+    const terms = cleanTerms(searchQuery);
+    const expanded = aiAvailable ? await expandSearchTerms(searchQuery, apiKey) : [];
     const picked = searchChunks(terms, expanded, topK);
+    const highlightTerms = [...new Set([...baseTerms, ...terms, ...expanded])].slice(0, 8);
 
     if (!picked.length) {
       const msg = "మీ ప్రశ్నకు సరిపడే అంశాలు ఈ గ్రంథాలలో కనబడలేదు. దయచేసి తెలుగు పదాలతో (లేదా స్పష్టమైన ఇంగ్లీష్ పదాలతో) ప్రయత్నించండి.";
@@ -590,6 +639,7 @@
         intent: "qa",
         references: [],
         used_gemini: false,
+        search_terms: highlightTerms,
       };
     }
 
@@ -612,14 +662,23 @@
           })
           .join("\n\n---\n\n");
 
+        const histBlock = safeHist.length
+          ? "మునుపటి సంభాషణ:\n" +
+            safeHist
+              .map((h) => `${h.role === "user" ? "యూజర్" : "AI"}: ${String(h.text).slice(0, 260)}`)
+              .join("\n") +
+            "\n\n"
+          : "";
+
         const prompt =
           "మీరు త్రైత సిద్ధాంత తెలుగు ఆధ్యాత్మిక గ్రంథాలపై లోతైన అవగాహన ఉన్న సహాయక AI గురువు.\n" +
           "నియమాలు:\n" +
           "1. కేవలం క్రింద ఇచ్చిన [REF N] గ్రంథ భాగాల ఆధారంగానే ఖచ్చితమైన, స్పష్టమైన తెలుగు సమాధానం (answer_telugu) ఇవ్వండి.\n" +
           "2. బయటి ఊహలు కలపకండి. సమాధానం ఈ గ్రంథాలలో లేకపోతే లేదని నిజాయితీగా చెప్పండి.\n" +
           "3. spoken_reply లో markdown (*, #, బ్రాకెట్లు, [REF 0]) లేకుండా సహజమైన తెలుగు వాక్యాలు ఇవ్వండి.\n" +
-          "4. selected_refs లో సమాధానానికి ఆధారమైన REF సంఖ్యలను (ref_index) మరియు ఆ భాగంలోని చిన్న తెలుగు వాక్యాన్ని (quote) ఇవ్వండి.\n\n" +
-          `ప్రశ్న: ${question}\n\nగ్రంథ భాగాలు:\n${contextBlob}`;
+          "4. selected_refs లో సమాధానానికి ఆధారమైన REF సంఖ్యలను (ref_index) మరియు ఆ భాగంలోని చిన్న తెలుగు వాక్యాన్ని (quote) ఇవ్వండి.\n" +
+          "5. మునుపటి సంభాషణ ఉంటే దానికి అనుగుణంగా కొనసాగింపు సమాధానం ఇవ్వండి.\n\n" +
+          `${histBlock}ప్రశ్న: ${question}\n\nగ్రంథ భాగాలు:\n${contextBlob}`;
 
         const resp = await callGeminiJson(QA_MODELS, apiKey, {
           contents: [{ parts: [{ text: prompt }] }],
@@ -665,6 +724,7 @@
           intent: "qa",
           references: refsOut.length ? refsOut : picked.slice(0, 5).map((e) => toRef(e)),
           used_gemini: true,
+          search_terms: highlightTerms,
         };
       } catch (err) {
         const refsOut = picked.slice(0, 6).map((e) => toRef(e));
@@ -678,6 +738,7 @@
           intent: "qa",
           references: refsOut,
           used_gemini: false,
+          search_terms: highlightTerms,
         };
       }
     }
@@ -695,6 +756,7 @@
       intent: "qa",
       references: refsOut,
       used_gemini: false,
+      search_terms: highlightTerms,
     };
   }
 
@@ -852,6 +914,8 @@
     listBooks,
     getBook,
     getBookChunks,
+    getDailyWisdom,
+    cleanTerms,
     askQuestion,
     synthesizeSpeech,
     transcribeAudio,

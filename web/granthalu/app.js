@@ -1,5 +1,10 @@
 (() => {
-  const urlParamBase = new URLSearchParams(window.location.search).get("apiBase");
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlParamBase = urlParams.get("apiBase");
+  const isEmbedded = urlParams.get("embedded") === "1";
+  const openBookParam = urlParams.get("openBook");
+  const openChunkParam = parseInt(urlParams.get("chunk") || "0", 10) || 0;
+  const autoPlayParam = urlParams.get("play") === "1";
   const state = {
     apiBase: (urlParamBase || "").trim().replace(/\/+$/, ""),
     books: [],
@@ -7,7 +12,12 @@
     readerChunks: [],
     readerToc: [],
     highlightedChunk: null,
-    fontSizePx: 18,
+    fontSizePx: parseInt(localStorage.getItem("thraitha_font_size_px") || "18", 10) || 18,
+    fontFamily: localStorage.getItem("thraitha_font_family") || "sans",
+    libraryMode: "all",
+    chatHistory: [],
+    lastSearchTerms: [],
+    dailyWisdom: null,
     isAsking: false,
     isListening: false,
     // Audio playback state
@@ -37,6 +47,10 @@
 
   function standalone() {
     return window.GranthaluStandalone;
+  }
+
+  function features() {
+    return window.GranthaluFeatures;
   }
 
   function useServerNeuralTts() {
@@ -116,6 +130,9 @@
         $("status-subtitle").textContent = `${health.books_count} గ్రంథాలు • ${aiMode}`;
         state.books = booksRes.books || [];
         renderBooksList();
+        renderContinueReading();
+        loadDailyWisdom();
+        handleDeepLinkIfPending();
         hideBanner();
       }
     } catch {
@@ -145,6 +162,9 @@
       else if (state.geminiKey) modeLabel = "Web Gemini AI సిద్ధం";
       $("status-subtitle").textContent = `${stats.booksCount} గ్రంథాలు • ${modeLabel}`;
       renderBooksList();
+      renderContinueReading();
+      loadDailyWisdom();
+      handleDeepLinkIfPending();
       hideBanner();
     } catch (err) {
       $("status-subtitle").textContent = "గ్రంథాలు లోడ్ కాలేదు";
@@ -167,9 +187,169 @@
     }
   }
 
+  let deepLinkHandled = false;
+  function handleDeepLinkIfPending() {
+    if (deepLinkHandled || !openBookParam) return;
+    deepLinkHandled = true;
+    const bid = parseInt(openBookParam, 10);
+    if (!Number.isNaN(bid) && bid > 0) {
+      openBookById(bid, openChunkParam, autoPlayParam);
+    }
+  }
+
+  function updateBookmarkBadge() {
+    const bms = features()?.loadBookmarks() || [];
+    const el = $("bm-count-badge");
+    if (el) el.textContent = String(bms.length);
+  }
+
+  function renderContinueReading() {
+    const card = $("continue-read-card");
+    if (!card) return;
+    const last = features()?.getLastRead();
+    if (!last || !last.bookId) {
+      card.classList.add("hidden");
+      return;
+    }
+    card.replaceChildren();
+    const info = document.createElement("div");
+    const kicker = document.createElement("div");
+    kicker.className = "resume-kicker";
+    kicker.textContent = "📖 చివరిగా చదివిన చోటు";
+    const title = document.createElement("div");
+    title.className = "resume-title";
+    title.textContent = last.bookTitle || "గ్రంథం";
+    const meta = document.createElement("div");
+    meta.className = "resume-meta";
+    meta.textContent = `భాగం ${(last.chunkIndex || 0) + 1}${last.totalChunks ? ` / ${last.totalChunks}` : ""}`;
+    info.append(kicker, title, meta);
+
+    const arrow = document.createElement("span");
+    arrow.className = "mini-pill primary";
+    arrow.textContent = "కొనసాగించు →";
+
+    card.append(info, arrow);
+    card.onclick = () => openBookById(last.bookId, last.chunkIndex || 0, false);
+    card.classList.remove("hidden");
+  }
+
+  async function loadDailyWisdom() {
+    const cached = features()?.getCachedDailyWisdom();
+    if (cached && cached.quote) {
+      state.dailyWisdom = cached;
+      renderDailyWisdom();
+      return;
+    }
+    try {
+      let item = null;
+      if (state.standaloneMode) {
+        item = await standalone()?.getDailyWisdom();
+      } else {
+        item = await apiJson("/api/daily-wisdom");
+      }
+      if (item && item.quote) {
+        state.dailyWisdom = item;
+        features()?.saveDailyWisdom(item);
+        renderDailyWisdom();
+      }
+    } catch {
+      // silent
+    }
+  }
+
+  function renderDailyWisdom() {
+    const card = $("daily-wisdom-card");
+    const d = state.dailyWisdom;
+    if (!card || !d || !d.quote) return;
+    const prefix = d.book_number != null ? `${d.book_number}) ` : "";
+    $("daily-source").textContent = `${prefix}${d.book_title}`;
+    $("daily-quote").textContent = d.quote;
+    card.classList.remove("hidden");
+  }
+
   function renderBooksList() {
+    updateBookmarkBadge();
     const container = $("books-list");
     container.replaceChildren();
+
+    if (state.libraryMode === "bookmarks") {
+      const q = ($("library-search").value || "").trim().toLowerCase();
+      const bms = (features()?.loadBookmarks() || []).filter(
+        (b) =>
+          !q ||
+          (b.bookTitle || "").toLowerCase().includes(q) ||
+          (b.excerpt || "").toLowerCase().includes(q) ||
+          (b.note || "").toLowerCase().includes(q)
+      );
+      if (!bms.length) {
+        const empty = document.createElement("p");
+        empty.className = "helper-text";
+        empty.textContent = "ఇంకా బుక్‌మార్క్‌లు ఏవీ సేవ్ చేయలేదు. పుస్తక పఠనంలో ఏదైనా భాగంపై ⭐ నొక్కండి.";
+        container.appendChild(empty);
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      for (const bm of bms) {
+        const card = document.createElement("div");
+        card.className = "bookmark-card";
+
+        const title = document.createElement("div");
+        title.className = "bm-title";
+        const prefix = bm.bookNumber != null ? `${bm.bookNumber}) ` : "";
+        title.textContent = `${prefix}${bm.bookTitle} • భాగం ${(bm.chunkIndex || 0) + 1}`;
+        title.addEventListener("click", () => openBookById(bm.bookId, bm.chunkIndex || 0, false));
+
+        const exc = document.createElement("div");
+        exc.className = "bm-excerpt";
+        exc.textContent = bm.excerpt || "";
+        exc.addEventListener("click", () => openBookById(bm.bookId, bm.chunkIndex || 0, false));
+
+        card.append(title, exc);
+        if (bm.note) {
+          const noteEl = document.createElement("div");
+          noteEl.className = "bm-note";
+          noteEl.textContent = `📝 ${bm.note}`;
+          card.appendChild(noteEl);
+        }
+
+        const acts = document.createElement("div");
+        acts.className = "bm-actions";
+        const openBtn = document.createElement("button");
+        openBtn.type = "button";
+        openBtn.className = "mini-pill primary";
+        openBtn.textContent = "చదవండి";
+        openBtn.addEventListener("click", () => openBookById(bm.bookId, bm.chunkIndex || 0, false));
+
+        const noteBtn = document.createElement("button");
+        noteBtn.type = "button";
+        noteBtn.className = "mini-pill";
+        noteBtn.textContent = bm.note ? "నోట్ మార్చు" : "+ నోట్";
+        noteBtn.addEventListener("click", () => {
+          const next = window.prompt("మీ వ్యక్తిగత నోట్:", bm.note || "");
+          if (next !== null) {
+            features()?.updateBookmarkNote(bm.bookId, bm.chunkIndex, next);
+            renderBooksList();
+          }
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "mini-pill";
+        delBtn.textContent = "తొలగించు";
+        delBtn.addEventListener("click", () => {
+          features()?.toggleBookmark({ bookId: bm.bookId, chunkIndex: bm.chunkIndex });
+          renderBooksList();
+          renderReaderChunks();
+        });
+
+        acts.append(openBtn, noteBtn, delBtn);
+        card.appendChild(acts);
+        frag.appendChild(card);
+      }
+      container.appendChild(frag);
+      return;
+    }
+
     if (!state.books.length) {
       const empty = document.createElement("p");
       empty.className = "helper-text";
@@ -214,7 +394,7 @@
   }
 
   // Chat UI
-  function appendMessage({ isUser, text, spokenReply = "", references = [] }) {
+  function appendMessage({ isUser, text, spokenReply = "", references = [], highlightTerms = [] }) {
     const list = $("chat-messages");
     const wrap = document.createElement("div");
     wrap.className = `msg-wrap ${isUser ? "user" : "ai"}`;
@@ -233,7 +413,15 @@
       speakBtn.className = "speak-inline-btn";
       speakBtn.textContent = "🔊 వినండి";
       speakBtn.addEventListener("click", () => speakReply(spokenReply || text));
-      actions.appendChild(speakBtn);
+      const shareBtn = document.createElement("button");
+      shareBtn.type = "button";
+      shareBtn.className = "share-btn";
+      shareBtn.textContent = "📤 షేర్";
+      shareBtn.addEventListener("click", async () => {
+        const res = await features()?.shareText({ title: "త్రైత గ్రంథాలయ AI", text });
+        if (res === "copied") showBanner("సమాధానం కాపీ అయింది — WhatsApp లో పేస్ట్ చేయవచ్చు!");
+      });
+      actions.append(speakBtn, shareBtn);
       bubble.appendChild(actions);
     }
 
@@ -271,7 +459,11 @@
 
         const exc = document.createElement("div");
         exc.className = "ref-excerpt";
-        exc.textContent = ref.excerpt;
+        if (features() && highlightTerms.length) {
+          features().renderHighlightedText(exc, ref.excerpt, highlightTerms);
+        } else {
+          exc.textContent = ref.excerpt;
+        }
         refCard.appendChild(exc);
 
         wrap.appendChild(refCard);
@@ -282,14 +474,35 @@
     list.scrollTop = list.scrollHeight;
   }
 
-    // Sync initial Dark/Light theme with Moksha Music
+    // Sync 3-mode Theme (dark / sepia తాళపత్రం / light) with Moksha Music
     const THEME_KEY = "moksha_music_theme_v1";
     function applyTheme(mode) {
-      const isLight = mode === "light";
-      document.body.classList.toggle("light", isLight);
+      const normalized = mode === "light" || mode === "sepia" ? mode : "dark";
+      document.body.classList.toggle("light", normalized === "light");
+      document.body.classList.toggle("sepia", normalized === "sepia");
       const btn = $("theme-toggle-btn");
-      if (btn) btn.textContent = isLight ? "🌙" : "☀️";
-      localStorage.setItem(THEME_KEY, isLight ? "light" : "dark");
+      if (btn) {
+        btn.textContent = normalized === "dark" ? "📜" : normalized === "sepia" ? "☀️" : "🌙";
+        btn.title =
+          normalized === "dark"
+            ? "తాళపత్రం (Sepia) మోడ్‌కు మార్చు"
+            : normalized === "sepia"
+            ? "లైట్ మోడ్‌కు మార్చు"
+            : "డార్క్ మోడ్‌కు మార్చు";
+      }
+      localStorage.setItem(THEME_KEY, normalized);
+    }
+
+    function applyFontFamily(fam) {
+      const isSerif = fam === "serif";
+      state.fontFamily = isSerif ? "serif" : "sans";
+      document.body.classList.toggle("font-serif", isSerif);
+      const btn = $("font-family-btn");
+      if (btn) {
+        btn.style.fontFamily = isSerif ? "'Noto Serif Telugu', serif" : "'Noto Sans Telugu', sans-serif";
+        btn.title = isSerif ? "సాధారణ ఫాంట్ (Sans) కు మార్చు" : "గ్రంథ శైలి ఫాంట్ (Serif) కు మార్చు";
+      }
+      localStorage.setItem("thraitha_font_family", state.fontFamily);
     }
 
     // Unlock single persistent <audio> element inside synchronous tap handler (required on iOS Safari)
@@ -334,20 +547,30 @@
     $("chat-messages").scrollTop = $("chat-messages").scrollHeight;
 
     try {
+      const histToSend = state.chatHistory.slice(-4);
       const res = state.standaloneMode
-        ? await standalone().askQuestion(q, state.geminiKey, 12)
+        ? await standalone().askQuestion(q, state.geminiKey, 12, histToSend)
         : await apiJson("/api/ask", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ question: q, top_k: 12 }),
+            body: JSON.stringify({ question: q, top_k: 12, history: histToSend }),
           });
       typing.remove();
+
+      const fallbackTerms = standalone()?.cleanTerms ? standalone().cleanTerms(q) : q.split(/\s+/).filter((w) => w.length >= 2);
+      const hlTerms = Array.isArray(res.search_terms) && res.search_terms.length ? res.search_terms : fallbackTerms;
+      state.lastSearchTerms = hlTerms;
+
+      state.chatHistory.push({ role: "user", text: q });
+      if (res.answer_telugu) state.chatHistory.push({ role: "assistant", text: res.answer_telugu.slice(0, 260) });
+      if (state.chatHistory.length > 8) state.chatHistory = state.chatHistory.slice(-8);
 
       appendMessage({
         isUser: false,
         text: res.answer_telugu,
         spokenReply: res.spoken_reply,
         references: res.references || [],
+        highlightTerms: hlTerms,
       });
 
       if (res.intent === "read_book" && res.read_book_id != null) {
@@ -403,6 +626,14 @@
       state.readerToc = bookRes.toc || [];
       state.readerChunks = chunksRes.chunks || [];
       $("toc-btn").classList.toggle("hidden", state.readerToc.length === 0);
+      features()?.saveLastRead({
+        bookId: book.id,
+        bookNumber: book.book_number,
+        bookTitle: book.title_te,
+        chunkIndex: targetChunk,
+        totalChunks: book.total_chunks,
+      });
+      renderContinueReading();
       renderReaderChunks();
 
       if (autoPlay) {
@@ -456,18 +687,58 @@
       const parts = [`భాగం ${ch.chunk_index + 1}`, ch.heading, ch.page_label].filter(Boolean);
       label.textContent = parts.join(" • ");
 
+      const actions = document.createElement("div");
+      actions.className = "chunk-actions";
+
+      const isBm = Boolean(features()?.isBookmarked(state.activeBook.id, ch.chunk_index));
+      const bmBtn = document.createElement("button");
+      bmBtn.type = "button";
+      bmBtn.className = "bm-btn" + (isBm ? " active" : "");
+      bmBtn.title = isBm ? "బుక్‌మార్క్ తొలగించు" : "బుక్‌మార్క్ సేవ్ చేయి";
+      bmBtn.textContent = isBm ? "★" : "☆";
+      bmBtn.addEventListener("click", () => {
+        const added = features()?.toggleBookmark({
+          bookId: state.activeBook.id,
+          bookNumber: state.activeBook.book_number,
+          bookTitle: state.activeBook.title_te,
+          chunkIndex: ch.chunk_index,
+          heading: ch.heading,
+          excerpt: ch.content,
+        });
+        bmBtn.classList.toggle("active", Boolean(added));
+        bmBtn.textContent = added ? "★" : "☆";
+        updateBookmarkBadge();
+        showBanner(added ? "⭐ బుక్‌మార్క్ సేవ్ అయింది!" : "బుక్‌మార్క్ తొలగించబడింది.");
+      });
+
+      const shareBtn = document.createElement("button");
+      shareBtn.type = "button";
+      shareBtn.className = "bm-btn";
+      shareBtn.title = "ఈ భాగాన్ని షేర్ చేయండి";
+      shareBtn.textContent = "📤";
+      shareBtn.addEventListener("click", async () => {
+        const shareBody = `📖 ${state.activeBook.title_te} (భాగం ${ch.chunk_index + 1})\n\n${ch.content.slice(0, 500)}`;
+        const r = await features()?.shareText({ title: state.activeBook.title_te, text: shareBody });
+        if (r === "copied") showBanner("ఈ భాగం కాపీ అయింది!");
+      });
+
       const playBtn = document.createElement("button");
       playBtn.type = "button";
       playBtn.className = "chunk-play-btn";
       playBtn.textContent = "▶ ఇక్కడి నుండి";
       playBtn.addEventListener("click", () => startBookAudio(state.activeBook, ch.chunk_index));
 
-      top.append(label, playBtn);
+      actions.append(bmBtn, shareBtn, playBtn);
+      top.append(label, actions);
 
       const body = document.createElement("div");
       body.className = "chunk-body";
       body.style.fontSize = `${state.fontSizePx}px`;
-      body.textContent = ch.content;
+      if (features() && state.lastSearchTerms.length) {
+        features().renderHighlightedText(body, ch.content, state.lastSearchTerms);
+      } else {
+        body.textContent = ch.content;
+      }
 
       card.append(top, body);
       frag.appendChild(card);
@@ -748,6 +1019,18 @@
     $("audio-prev-btn").classList.toggle("hidden", !p.isBookMode);
     $("audio-next-btn").classList.toggle("hidden", !p.isBookMode);
     $("speed-pills").classList.toggle("hidden", !p.isBookMode);
+    $("sleep-timer-btn")?.classList.toggle("hidden", !p.isBookMode);
+
+    const fill = $("audio-progress-fill");
+    if (fill) {
+      const pct =
+        p.isBookMode && p.totalChunks > 0
+          ? Math.min(100, Math.round(((p.chunkIndex + 1) / p.totalChunks) * 100))
+          : p.isPlaying
+          ? 100
+          : 0;
+      fill.style.width = `${pct}%`;
+    }
 
     document.querySelectorAll(".speed-pill").forEach((el) => {
       el.classList.toggle("active", Math.abs(parseFloat(el.dataset.rate) - p.rate) < 0.05);
@@ -791,24 +1074,31 @@
     if (cache.has(key)) {
       return cache.get(key);
     }
-    const promise = (state.standaloneMode
-      ? standalone()
-          .synthesizeSpeech(text, state.geminiVoice, state.geminiKey)
-          .then((blob) => URL.createObjectURL(blob))
-      : fetch(apiUrl("/api/tts"), {
+    const fetchAndCacheBlob = async () => {
+      const idbBlob = await features()?.getCachedAudioBlob(key);
+      if (idbBlob && idbBlob.size > 0) {
+        return URL.createObjectURL(idbBlob);
+      }
+      let blob;
+      if (state.standaloneMode) {
+        blob = await standalone().synthesizeSpeech(text, state.geminiVoice, state.geminiKey);
+      } else {
+        const res = await fetch(apiUrl("/api/tts"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text, voice_name: state.geminiVoice }),
           signal,
-        }).then(async (res) => {
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.detail || `HTTP ${res.status}`);
-          }
-          const blob = await res.blob();
-          return URL.createObjectURL(blob);
-        })
-    ).catch((err) => {
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || `HTTP ${res.status}`);
+        }
+        blob = await res.blob();
+      }
+      features()?.putCachedAudioBlob(key, blob);
+      return URL.createObjectURL(blob);
+    };
+    const promise = fetchAndCacheBlob().catch((err) => {
       cache.delete(key);
       throw err;
     });
@@ -921,6 +1211,14 @@
     p.sentences = splitSentences(target.content);
     p.sentenceCursor = 0;
 
+    features()?.saveLastRead({
+      bookId: p.bookId,
+      bookTitle: p.bookTitle,
+      chunkIndex: chunkIdx,
+      totalChunks: p.totalChunks,
+    });
+    renderContinueReading();
+
     if (state.activeBook?.id === p.bookId) {
       const hasInView = state.readerChunks.some((c) => c.chunk_index === chunkIdx);
       if (!hasInView) {
@@ -950,6 +1248,11 @@
     if (sid !== p.sessionId || !p.isPlaying) return;
 
     if (p.sentenceCursor >= p.sentences.length) {
+      if (features()?.consumeChunkEndSleep()) {
+        stopAudio();
+        showBanner("🌙 ఈ భాగం పూర్తయింది — స్లీప్ టైమర్ ఆడియోను ఆపివేసింది.");
+        return;
+      }
       if (p.isBookMode && p.chunkIndex + 1 < p.totalChunks) {
         setTimeout(() => {
           if (sid === p.sessionId && p.isPlaying) {
@@ -1110,14 +1413,111 @@
     // Event wiring
     function init() {
       applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+      applyFontFamily(state.fontFamily);
       $("theme-toggle-btn")?.addEventListener("click", () => {
-        applyTheme(document.body.classList.contains("light") ? "dark" : "light");
+        const cur = document.body.classList.contains("sepia")
+          ? "sepia"
+          : document.body.classList.contains("light")
+          ? "light"
+          : "dark";
+        applyTheme(cur === "dark" ? "sepia" : cur === "sepia" ? "light" : "dark");
       });
 
+      if (isEmbedded) {
+        const backBtn = $("back-to-music-btn");
+        if (backBtn) {
+          backBtn.classList.remove("hidden");
+          backBtn.addEventListener("click", () => {
+            window.parent?.postMessage({ type: "moksha-close-granthalu" }, "*");
+          });
+        }
+      }
+
+      if (!isEmbedded && "serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      }
+
       appendMessage({
-      isUser: false,
-      text: "నమస్కారం! మీ 99 తెలుగు ఆధ్యాత్మిక గ్రంథాలపై ఏ ప్రశ్నైనా టెక్స్ట్ లేదా వాయిస్ ద్వారా అడగండి. సమాధానంతో పాటు ఏ పుస్తకంలో ఉందో రిఫరెన్సులు చూపిస్తాను. ఏదైనా పుస్తకం పేరు చెప్పి 'బిగ్గరగా చదువు' అంటే చదివి వినిపిస్తాను.",
-    });
+        isUser: false,
+        text: "నమస్కారం! మీ 99 తెలుగు ఆధ్యాత్మిక గ్రంథాలపై ఏ ప్రశ్నైనా టెక్స్ట్ లేదా వాయిస్ ద్వారా అడగండి. సమాధానంతో పాటు ఏ పుస్తకంలో ఉందో రిఫరెన్సులు చూపిస్తాను. ఏదైనా పుస్తకం పేరు చెప్పి 'బిగ్గరగా చదువు' అంటే చదివి వినిపిస్తాను.",
+      });
+
+      $("clear-chat-btn")?.addEventListener("click", () => {
+        state.chatHistory = [];
+        state.lastSearchTerms = [];
+        $("chat-messages").replaceChildren();
+        appendMessage({
+          isUser: false,
+          text: "కొత్త సంభాషణ మొదలైంది. మీ తదుపరి ఆధ్యాత్మిక ప్రశ్న అడగండి!",
+        });
+      });
+
+      // Library Filter Pills
+      $("lib-filter-all")?.addEventListener("click", () => {
+        state.libraryMode = "all";
+        $("lib-filter-all").classList.add("active");
+        $("lib-filter-bookmarks").classList.remove("active");
+        renderBooksList();
+      });
+      $("lib-filter-bookmarks")?.addEventListener("click", () => {
+        state.libraryMode = "bookmarks";
+        $("lib-filter-bookmarks").classList.add("active");
+        $("lib-filter-all").classList.remove("active");
+        renderBooksList();
+      });
+
+      // Daily Wisdom Actions
+      $("daily-listen-btn")?.addEventListener("click", () => {
+        if (state.dailyWisdom?.quote) speakReply(state.dailyWisdom.quote);
+      });
+      $("daily-read-btn")?.addEventListener("click", () => {
+        if (state.dailyWisdom?.book_id != null) {
+          openBookById(state.dailyWisdom.book_id, state.dailyWisdom.chunk_index || 0, false);
+        }
+      });
+      $("daily-share-btn")?.addEventListener("click", async () => {
+        if (!state.dailyWisdom?.quote) return;
+        const txt = `✨ నేటి జ్ఞాన వాక్యం (${state.dailyWisdom.book_title}):\n\n"${state.dailyWisdom.quote}"`;
+        const r = await features()?.shareText({ title: "నేటి జ్ఞాన వాక్యం", text: txt });
+        if (r === "copied") showBanner("జ్ఞాన వాక్యం కాపీ అయింది!");
+      });
+
+      // Topic Cards
+      document.querySelectorAll("#topic-cards .topic-pill").forEach((btn) => {
+        btn.addEventListener("click", () => askQuestion(btn.dataset.q));
+      });
+
+      // Reader Font Family toggle
+      $("font-family-btn")?.addEventListener("click", () => {
+        applyFontFamily(state.fontFamily === "serif" ? "sans" : "serif");
+      });
+
+      // Tanpura ambient drone & Sleep Timer
+      $("tanpura-btn")?.addEventListener("click", () => {
+        const active = Boolean(features()?.toggleTanpura());
+        $("tanpura-btn").classList.toggle("active", active);
+        showBanner(active ? "🕉 ప్రశాంత తాన్‌పురా శ్రుతి ఆన్‌లో ఉంది." : "తాన్‌పురా శ్రుతి ఆపబడింది.");
+      });
+      $("sleep-timer-btn")?.addEventListener("click", () => $("sleep-modal").classList.remove("hidden"));
+      $("sleep-close-btn")?.addEventListener("click", () => $("sleep-modal").classList.add("hidden"));
+      document.querySelectorAll("#sleep-modal .sleep-opt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.sleep;
+          $("sleep-modal").classList.add("hidden");
+          features()?.startSleepTimer(
+            val,
+            (label) => {
+              const badge = $("sleep-badge");
+              if (badge) badge.textContent = label || "టైమర్";
+              $("sleep-timer-btn")?.classList.toggle("active", Boolean(label));
+            },
+            () => {
+              stopAudio();
+              showBanner("🌙 స్లీప్ టైమర్ పూర్తయింది — పఠనం ఆపబడింది.");
+            }
+          );
+        });
+      });
 
     $("banner-close").addEventListener("click", hideBanner);
 
@@ -1151,10 +1551,12 @@
 
     $("font-dec-btn").addEventListener("click", () => {
       state.fontSizePx = Math.max(14, state.fontSizePx - 2);
+      localStorage.setItem("thraitha_font_size_px", String(state.fontSizePx));
       renderReaderChunks();
     });
     $("font-inc-btn").addEventListener("click", () => {
       state.fontSizePx = Math.min(28, state.fontSizePx + 2);
+      localStorage.setItem("thraitha_font_size_px", String(state.fontSizePx));
       renderReaderChunks();
     });
     $("listen-book-btn").addEventListener("click", () => {

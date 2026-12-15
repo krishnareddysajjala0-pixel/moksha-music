@@ -1,0 +1,19 @@
+{
+  "name": "Moksha Music & త్రైత గ్రంథాలయ AI",
+  "short_name": "Moksha AI",
+  "description": "ఆధ్యాత్మిక సంగీతం మరియు 99 తెలుగు గ్రంథాల AI ప్రశ్నలు, పఠనం & వాయిస్ యాప్",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

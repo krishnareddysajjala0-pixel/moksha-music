@@ -94,10 +94,30 @@ class BackendTestCase(unittest.TestCase):
         self.assertEqual(r_html.status_code, 200)
         self.assertIn("Moksha Music", r_html.text)
         self.assertIn("గ్రంథాలు AI", r_html.text)
+        self.assertIn("record-btn", r_html.text)
+        self.assertIn("vendor/lame.min.js", r_html.text)
+        self.assertIn("manifest.json", r_html.text)
+
+        r_mf = self.client.get("/manifest.json")
+        self.assertEqual(r_mf.status_code, 200)
+        self.assertIn("Moksha", r_mf.json()["name"])
+
+        r_sw = self.client.get("/sw.js")
+        self.assertEqual(r_sw.status_code, 200)
+        self.assertIn("moksha-granthalu-shell", r_sw.text)
+
+        r_lame = self.client.get("/vendor/lame.min.js")
+        self.assertEqual(r_lame.status_code, 200)
+        self.assertGreater(len(r_lame.content), 100000)
 
         r_gran = self.client.get("/granthalu/")
         self.assertEqual(r_gran.status_code, 200)
         self.assertIn("త్రైత గ్రంథాలయ AI", r_gran.text)
+        self.assertIn("features.js", r_gran.text)
+
+        r_feat = self.client.get("/granthalu/features.js")
+        self.assertEqual(r_feat.status_code, 200)
+        self.assertIn("GranthaluFeatures", r_feat.text)
 
         r_js = self.client.get("/granthalu/app.js")
         self.assertEqual(r_js.status_code, 200)
@@ -127,6 +147,27 @@ class BackendTestCase(unittest.TestCase):
             if idx > 0:
                 prev_tail = chunks[idx - 1].content[-60:]
                 self.assertFalse(ch.content.startswith(prev_tail), f"Chunk {idx} duplicated tail of previous chunk")
+
+    def test_daily_wisdom_and_followup_history(self) -> None:
+        r_dw = self.client.get("/api/daily-wisdom")
+        if r_dw.status_code == 200:
+            body = r_dw.json()
+            self.assertIn("quote", body)
+            self.assertIn("book_title", body)
+            self.assertIn("book_id", body)
+        else:
+            # Tiny synthetic unit-test DB may have chunks <180 chars
+            self.assertEqual(r_dw.status_code, 404)
+
+        r_hist = self.client.post(
+            "/api/ask",
+            json={
+                "question": "సరళంగా ఉదాహరణ చెప్పు",
+                "history": [{"role": "user", "text": "జీవాత్మ పరమాత్మ తేడా ఏమిటి?"}],
+            },
+        )
+        self.assertEqual(r_hist.status_code, 200)
+        self.assertGreaterEqual(len(r_hist.json()["references"]), 1)
 
     def test_tts_and_stt_endpoints(self) -> None:
         with patch("app.main.synthesize_telugu_speech", return_value=(b"RIFFdemoWAVE", "audio/wav")):

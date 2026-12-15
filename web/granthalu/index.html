@@ -3,11 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#121212" />
   <title>త్రైత గ్రంథాలయ AI — Moksha Music</title>
+  <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" href="../icon-512.png" />
+  <link rel="apple-touch-icon" href="../icon-512.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;500;600;700;800&family=Noto+Serif+Telugu:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -15,6 +18,7 @@
     <!-- Top Header matching Moksha Music -->
     <header class="top-bar">
       <div class="brand">
+        <button id="back-to-music-btn" class="icon-btn back-music-btn hidden" type="button" title="Moksha Music కు తిరిగి వెళ్ళు" aria-label="Moksha Music కు తిరిగి వెళ్ళు">←</button>
         <img src="../icon-512.png" alt="Moksha Music" class="brand-logo" onerror="this.style.display='none'" />
         <div class="brand-text">
           <h1>త్రైత గ్రంథాలయ AI</h1>
@@ -27,7 +31,7 @@
           <input type="checkbox" id="auto-speak-toggle" checked />
           <span>వాయిస్</span>
         </label>
-        <button id="theme-toggle-btn" class="icon-btn" type="button" title="లైట్ / డార్క్ థీమ్">☀️</button>
+        <button id="theme-toggle-btn" class="icon-btn" type="button" title="థీమ్ మార్చు (Dark / తాళపత్రం / Light)">☀️</button>
         <button id="open-settings-btn" class="icon-btn" type="button" title="సెట్టింగ్‌లు">⚙</button>
       </div>
     </header>
@@ -54,6 +58,13 @@
           <input id="library-search" type="search" placeholder="పుస్తకం పేరు వెతకండి..." />
         </div>
 
+        <div class="lib-filter-row" role="tablist" aria-label="గ్రంథాలయ ఫిల్టర్">
+          <button id="lib-filter-all" type="button" class="filter-pill active">📚 అన్నీ</button>
+          <button id="lib-filter-bookmarks" type="button" class="filter-pill">⭐ బుక్‌మార్క్‌లు <span id="bm-count-badge" class="badge-count">0</span></button>
+        </div>
+
+        <div id="continue-read-card" class="resume-card hidden"></div>
+
         <div id="upload-progress" class="progress-bar hidden">
           <div class="progress-indeterminate"></div>
         </div>
@@ -65,13 +76,37 @@
       <section id="panel-ask" class="panel panel-ask active-mobile" data-tab="ask">
         <div class="panel-header">
           <h2>✨ AI గురువు (ప్రశ్నలు &amp; రిఫరెన్సులు)</h2>
+          <button id="clear-chat-btn" type="button" class="tool-btn" title="కొత్త సంభాషణ ప్రారంభించు">↻ కొత్తది</button>
+        </div>
+
+        <div id="daily-wisdom-card" class="daily-card hidden" aria-live="polite">
+          <div class="daily-top">
+            <span class="daily-badge">✨ నేటి జ్ఞాన వాక్యం</span>
+            <span id="daily-source" class="daily-source"></span>
+          </div>
+          <p id="daily-quote" class="daily-quote"></p>
+          <div class="daily-actions">
+            <button id="daily-listen-btn" type="button" class="mini-pill primary">▶ వినండి</button>
+            <button id="daily-read-btn" type="button" class="mini-pill">📖 చదవండి</button>
+            <button id="daily-share-btn" type="button" class="mini-pill">📤 షేర్</button>
+          </div>
+        </div>
+
+        <div id="topic-cards" class="topic-cards" aria-label="ముఖ్య అంశాలు">
+          <button type="button" class="topic-pill" data-q="ఆత్మ, జీవాత్మ, పరమాత్మ తేడా ఏమిటి?">ఆత్మ–జీవాత్మ–పరమాత్మ</button>
+          <button type="button" class="topic-pill" data-q="కర్మ సిద్ధాంతము గురించి గ్రంథాలు ఏమి చెబుతున్నాయి?">కర్మ సిద్ధాంతం</button>
+          <button type="button" class="topic-pill" data-q="మనస్సు, బుద్ధి, చిత్తం, అహం గురించి వివరించండి">మనస్సు–బుద్ధి</button>
+          <button type="button" class="topic-pill" data-q="పునర్జన్మ రహస్యం గురించి త్రైత సిద్ధాంతం ఏమి చెబుతోంది?">పునర్జన్మ</button>
+          <button type="button" class="topic-pill" data-q="ధర్మం మరియు అధర్మం మధ్య తేడా ఏమిటి?">ధర్మం–అధర్మం</button>
+          <button type="button" class="topic-pill" data-q="యజ్ఞములు అనగానేమి? నిజమైన యజ్ఞం ఏది?">యజ్ఞములు</button>
+          <button type="button" class="topic-pill" data-q="భక్తి మరియు మోక్షం పొందే మార్గం ఏమిటి?">భక్తి–మోక్షం</button>
+          <button type="button" class="topic-pill" data-q="ధ్యానం మరియు యోగము గురించి గ్రంథాలు ఏమి చెబుతున్నాయి?">ధ్యానం &amp; యోగము</button>
         </div>
 
         <div id="sample-chips" class="sample-chips">
-          <button type="button" class="chip" data-q="జీవాత్మ, ఆత్మ, పరమాత్మ తేడా ఏమిటి?">జీవాత్మ, ఆత్మ, పరమాత్మ తేడా ఏమిటి?</button>
-          <button type="button" class="chip" data-q="కర్మ సిద్ధాంతము గురించి భగవద్గీత ఏమి చెబుతోంది?">కర్మ సిద్ధాంతము గురించి భగవద్గీత ఏమి చెబుతోంది?</button>
-          <button type="button" class="chip" data-q="బుద్ధి మరియు మనస్సు గురించి ఏ గ్రంథంలో ఉంది?">బుద్ధి మరియు మనస్సు గురించి</button>
           <button type="button" class="chip" data-q="ప్రబోధ పుస్తకం బిగ్గరగా చదివి వినిపించు">ప్రబోధ బిగ్గరగా చదువు</button>
+          <button type="button" class="chip" data-q="బుద్ధి మరియు మనస్సు గురించి ఏ గ్రంథంలో ఉంది?">buddi / మనస్సు శోధన</button>
+          <button type="button" class="chip" data-q="కర్మ సిద్ధాంతము గురించి భగవద్గీత ఏమి చెబుతోంది?">భగవద్గీతలో కర్మ</button>
         </div>
 
         <div id="chat-messages" class="chat-messages"></div>
@@ -97,6 +132,7 @@
             <p id="reader-meta">చదవడానికి గ్రంథాలయం నుండి ఒక పుస్తకాన్ని ఎంచుకోండి</p>
           </div>
           <div class="reader-tools">
+            <button id="font-family-btn" type="button" class="tool-btn" title="తెలుగు ఫాంట్ శైలి (Sans / Serif)">అ</button>
             <button id="font-dec-btn" type="button" class="tool-btn" title="అక్షరం చిన్నది">A-</button>
             <button id="font-inc-btn" type="button" class="tool-btn" title="అక్షరం పెద్దది">A+</button>
             <button id="toc-btn" type="button" class="tool-btn hidden" title="విషయ సూచిక">సూచిక</button>
@@ -114,6 +150,10 @@
 
     <!-- Moksha Music Style Floating Audio Player -->
     <footer id="audio-bar" class="audio-bar hidden">
+      <div class="audio-progress" aria-hidden="true">
+        <div id="audio-progress-fill" class="audio-progress-fill"></div>
+      </div>
+
       <div class="audio-row-top">
         <div class="audio-now">
           <img src="../icon-512.png" alt="Moksha Audio" class="audio-art" onerror="this.style.display='none'" />
@@ -124,6 +164,11 @@
             </div>
             <span id="audio-sub">భాగం 1</span>
           </div>
+        </div>
+
+        <div class="audio-extra-btns">
+          <button id="tanpura-btn" type="button" class="extra-pill" title="ధ్యాన తాన్‌పురా శ్రుతి (ఆఫ్‌లైన్)">🕉 తాన్‌పురా</button>
+          <button id="sleep-timer-btn" type="button" class="extra-pill" title="స్లీప్ టైమర్">🌙 <span id="sleep-badge">టైమర్</span></button>
         </div>
 
         <div class="speed-pills" id="speed-pills">
@@ -231,9 +276,27 @@
     </div>
   </div>
 
+  <!-- Sleep Timer Modal -->
+  <div id="sleep-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sleep-modal-title">
+    <div class="modal-card sleep-modal-card">
+      <div class="modal-header">
+        <h3 id="sleep-modal-title">🌙 స్లీప్ టైమర్</h3>
+        <button id="sleep-close-btn" type="button" class="icon-btn dark">✕</button>
+      </div>
+      <div class="modal-body">
+        <button type="button" class="toc-item sleep-opt" data-sleep="15">15 నిమిషాలు</button>
+        <button type="button" class="toc-item sleep-opt" data-sleep="30">30 నిమిషాలు</button>
+        <button type="button" class="toc-item sleep-opt" data-sleep="60">60 నిమిషాలు</button>
+        <button type="button" class="toc-item sleep-opt" data-sleep="chunk_end">ఈ భాగం చివర ఆపు</button>
+        <button type="button" class="toc-item sleep-opt danger-opt" data-sleep="off">టైమర్ ఆపివేయి</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Single Persistent Audio Element unlocked on first user tap (iOS Safari fix) -->
   <audio id="tts-audio-el" playsinline preload="auto" style="display:none;"></audio>
 
+  <script src="./features.js"></script>
   <script src="./standalone.js"></script>
   <script src="./app.js"></script>
 </body>

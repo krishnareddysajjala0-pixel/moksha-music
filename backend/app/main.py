@@ -1,6 +1,7 @@
 """FastAPI server for Telugu Spiritual Library, Hybrid RAG Q&A, PDF Upload, and Audio Reader."""
 
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -42,8 +43,11 @@ app.add_middleware(
 
 WEB_DIR = Path(__file__).resolve().parent.parent.parent / "web"
 GRANTHALU_WEB_DIR = WEB_DIR / "granthalu"
+VENDOR_WEB_DIR = WEB_DIR / "vendor"
 if GRANTHALU_WEB_DIR.exists():
     app.mount("/granthalu", StaticFiles(directory=GRANTHALU_WEB_DIR, html=True), name="granthalu-web")
+if VENDOR_WEB_DIR.exists():
+    app.mount("/vendor", StaticFiles(directory=VENDOR_WEB_DIR), name="vendor-web")
 if WEB_DIR.exists():
     app.mount("/web", StaticFiles(directory=WEB_DIR), name="web")
 
@@ -73,9 +77,61 @@ def serve_privacy() -> FileResponse:
     return FileResponse(priv_file)
 
 
+@app.get("/manifest.json", include_in_schema=False)
+def serve_manifest() -> FileResponse:
+    mf = WEB_DIR / "manifest.json"
+    if not mf.exists():
+        raise HTTPException(status_code=404, detail="Manifest not found")
+    return FileResponse(mf, media_type="application/manifest+json")
+
+
+@app.get("/sw.js", include_in_schema=False)
+def serve_sw() -> FileResponse:
+    sw = WEB_DIR / "sw.js"
+    if not sw.exists():
+        raise HTTPException(status_code=404, detail="Service worker not found")
+    return FileResponse(sw, media_type="application/javascript")
+
+
 class AskRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=1000)
     top_k: int = Field(default=12, ge=1, le=25)
+    history: list[dict[str, str]] = Field(default_factory=list, max_length=8)
+
+
+@app.get("/api/daily-wisdom")
+def daily_wisdom() -> dict[str, Any]:
+    """Return a deterministic daily Telugu devotional quote from the library."""
+    settings = get_settings()
+    today_key = int(date.today().strftime("%Y%m%d"))
+    with get_conn(settings.db_path) as conn:
+        total = int(conn.execute("SELECT COUNT(*) FROM chunks WHERE length(content) BETWEEN 180 AND 900").fetchone()[0])
+        if total == 0:
+            raise HTTPException(status_code=404, detail="గ్రంథ భాగాలు అందుబాటులో లేవు")
+        offset = today_key % total
+        row = conn.execute(
+            """
+            SELECT c.book_id, b.book_number, b.title_te, c.chunk_index, c.heading, c.page_label, c.content
+            FROM chunks c
+            JOIN books b ON b.id = c.book_id
+            WHERE length(c.content) BETWEEN 180 AND 900
+            ORDER BY c.id
+            LIMIT 1 OFFSET ?
+            """,
+            (offset,),
+        ).fetchone()
+    text = " ".join(row["content"].split())
+    quote = text if len(text) <= 260 else text[:259].rstrip() + "…"
+    return {
+        "date": date.today().isoformat(),
+        "book_id": int(row["book_id"]),
+        "book_number": row["book_number"],
+        "book_title": row["title_te"],
+        "chunk_index": int(row["chunk_index"]),
+        "heading": row["heading"],
+        "page_label": row["page_label"],
+        "quote": quote,
+    }
 
 
 class TtsRequest(BaseModel):
@@ -184,7 +240,7 @@ def get_book_chunks(
 def ask(req: AskRequest) -> AskResponse:
     settings = get_settings()
     with get_conn(settings.db_path) as conn:
-        return answer_question(conn, req.question.strip(), settings, top_k=req.top_k)
+        return answer_question(conn, req.question.strip(), settings, top_k=req.top_k, history=req.history)
 
 
 @app.post("/api/tts")

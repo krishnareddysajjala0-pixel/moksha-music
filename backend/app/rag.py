@@ -431,8 +431,20 @@ def _make_excerpt(text: str, max_len: int = 240) -> str:
     return clean if len(clean) <= max_len else clean[: max_len - 1].rstrip() + "…"
 
 
-def answer_question(conn: sqlite3.Connection, question: str, settings: Settings, top_k: int = 12) -> AskResponse:
-    """Answer user's devotional question with book references or launch Read-Aloud mode."""
+_FOLLOWUP_MARKERS = (
+    "ఉదాహరణ", "సరళంగా", "ఇంకా", "వివరంగా", "దీనికి", "దానికి",
+    "దీని", "దాని", "అది", "ఇది", "example", "simple", "more", "explain", "detail",
+)
+
+
+def answer_question(
+    conn: sqlite3.Connection,
+    question: str,
+    settings: Settings,
+    top_k: int = 12,
+    history: list[dict[str, str]] | None = None,
+) -> AskResponse:
+    """Answer user's devotional question with book references, optional follow-up memory, or launch Read-Aloud mode."""
     read_match = detect_read_book_intent(conn, question)
     if read_match:
         bid, btitle = read_match
@@ -447,7 +459,17 @@ def answer_question(conn: sqlite3.Connection, question: str, settings: Settings,
             used_gemini=False,
         )
 
-    chunks = retrieve_diverse_chunks(conn, question, settings, top_k=top_k)
+    safe_hist = [h for h in (history or [])[-4:] if isinstance(h, dict) and h.get("text")][-4:]
+    search_query = question
+    if safe_hist:
+        q_low = question.lower()
+        is_followup = len(_clean_terms(question)) <= 3 or any(m in q_low for m in _FOLLOWUP_MARKERS)
+        if is_followup:
+            prev_user = " ".join(str(h.get("text", ""))[:120] for h in safe_hist if h.get("role") == "user")[-180:]
+            if prev_user:
+                search_query = f"{prev_user} {question}".strip()
+
+    chunks = retrieve_diverse_chunks(conn, search_query, settings, top_k=top_k)
     if not chunks:
         return AskResponse(
             answer_telugu="క్షమించండి, ఈ ప్రశ్నకు సంబంధించిన సమాచారం ప్రస్తుతం ఉన్న గ్రంథాలలో కనుగొనబడలేదు. దయచేసి వేరే తెలుగు పదాలతో ప్రయత్నించండి.",
@@ -491,13 +513,23 @@ def answer_question(conn: sqlite3.Connection, question: str, settings: Settings,
         context_lines.append(f"[REF {idx}] ({loc})\n{ch.content}")
     context_blob = "\n\n---\n\n".join(context_lines)
 
+    hist_block = ""
+    if safe_hist:
+        hist_lines = []
+        for h in safe_hist:
+            who = "యూజర్" if h.get("role") == "user" else "AI"
+            hist_lines.append(f"{who}: {str(h.get('text', ''))[:260]}")
+        hist_block = "మునుపటి సంభాషణ:\n" + "\n".join(hist_lines) + "\n\n"
+
     prompt = (
         "మీరు త్రైత సిద్ధాంత తెలుగు ఆధ్యాత్మిక గ్రంథాలపై లోతైన అవగాహన ఉన్న సహాయక AI గురువు.\n"
         "నియమాలు:\n"
         "1. కేవలం క్రింద ఇచ్చిన [REF N] గ్రంథ భాగాల ఆధారంగానే ఖచ్చితమైన, స్పష్టమైన తెలుగు సమాధానం (answer_telugu) ఇవ్వండి.\n"
         "2. బయటి ఊహలు కలపకండి. సమాధానం ఈ గ్రంథాలలో లేకపోతే లేదని నిజాయితీగా చెప్పండి.\n"
-        "3. spoken_reply లో markdown (*, #, బ్రాకెట్లు, [REF 0]) లేకుండా Android వాయిస్ సహజంగా చదివేలా సరళమైన తెలుగు వాక్యాలు ఇవ్వండి.\n"
-        "4. selected_refs లో సమాధానానికి ఆధారమైన REF సంఖ్యలను (ref_index) మరియు ఆ భాగంలోని చిన్న తెలుగు వాక్యాన్ని (quote) ఇవ్వండి.\n\n"
+        "3. spoken_reply లో markdown (*, #, బ్రాకెట్లు, [REF 0]) లేకుండా సహజమైన తెలుగు వాక్యాలు ఇవ్వండి.\n"
+        "4. selected_refs లో సమాధానానికి ఆధారమైన REF సంఖ్యలను (ref_index) మరియు ఆ భాగంలోని చిన్న తెలుగు వాక్యాన్ని (quote) ఇవ్వండి.\n"
+        "5. మునుపటి సంభాషణ ఉంటే దానికి అనుగుణంగా కొనసాగింపు సమాధానం ఇవ్వండి.\n\n"
+        f"{hist_block}"
         f"ప్రశ్న: {question}\n\n"
         f"గ్రంథ భాగాలు:\n{context_blob}"
     )
