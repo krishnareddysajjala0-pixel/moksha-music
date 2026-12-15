@@ -546,21 +546,15 @@
     list.scrollTop = list.scrollHeight;
   }
 
-    // Sync 3-mode Theme (dark / sepia తాళపత్రం / light) with Moksha Music
+    // Sync 2-mode Theme (dark / light) with Moksha Music
     const THEME_KEY = "moksha_music_theme_v1";
     function applyTheme(mode) {
-      const normalized = mode === "light" || mode === "sepia" ? mode : "dark";
+      const normalized = mode === "light" ? "light" : "dark";
       document.body.classList.toggle("light", normalized === "light");
-      document.body.classList.toggle("sepia", normalized === "sepia");
       const btn = $("theme-toggle-btn");
       if (btn) {
-        btn.textContent = normalized === "dark" ? "📜" : normalized === "sepia" ? "☀️" : "🌙";
-        btn.title =
-          normalized === "dark"
-            ? "తాళపత్రం (Sepia) మోడ్‌కు మార్చు"
-            : normalized === "sepia"
-            ? "లైట్ మోడ్‌కు మార్చు"
-            : "డార్క్ మోడ్‌కు మార్చు";
+        btn.textContent = normalized === "dark" ? "☀️" : "🌙";
+        btn.title = normalized === "dark" ? "లైట్ మోడ్‌కు మార్చు" : "డార్క్ మోడ్‌కు మార్చు";
       }
       localStorage.setItem(THEME_KEY, normalized);
     }
@@ -1498,12 +1492,7 @@
       applyTheme(localStorage.getItem(THEME_KEY) || "dark");
       applyFontFamily(state.fontFamily);
       $("theme-toggle-btn")?.addEventListener("click", () => {
-        const cur = document.body.classList.contains("sepia")
-          ? "sepia"
-          : document.body.classList.contains("light")
-          ? "light"
-          : "dark";
-        applyTheme(cur === "dark" ? "sepia" : cur === "sepia" ? "light" : "dark");
+        applyTheme(document.body.classList.contains("light") ? "dark" : "light");
       });
 
       if (isEmbedded) {

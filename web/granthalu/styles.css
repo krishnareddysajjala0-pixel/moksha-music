@@ -23,30 +23,6 @@
   --radius: 16px;
 }
 
-body.sepia {
-  --bg: #f3e8d0;
-  --bg-top: #e8d8b7;
-  --surface: #fcf6e8;
-  --surface-2: #efe1c4;
-  --surface-alt: #f6ebd5;
-  --header-bg: rgba(248, 238, 217, 0.97);
-  --player-bg: rgba(252, 246, 232, 0.98);
-  --primary: #8c3f11;
-  --primary-dark: #6f300b;
-  --primary-soft: rgba(140, 63, 17, 0.13);
-  --on-primary: #ffffff;
-  --gold: #9a540e;
-  --gold-soft: rgba(154, 84, 14, 0.12);
-  --purple: #6b4e71;
-  --text: #2d1f14;
-  --text-muted: #644d37;
-  --border: rgba(105, 62, 24, 0.2);
-  --shadow-panel: 0 8px 24px rgba(82, 48, 16, 0.09);
-  --shadow-player: 0 10px 26px rgba(82, 48, 16, 0.16);
-  --shadow-modal: 0 20px 44px rgba(60, 36, 12, 0.24);
-  --danger: #b91c1c;
-}
-
 body.light {
   --bg: #f2f7f4;
   --bg-top: #fff8ec;
@@ -405,7 +381,6 @@ body.font-serif .daily-quote {
   font-weight: 700;
 }
 
-body.sepia .hl-term,
 body.light .hl-term {
   background: rgba(245, 158, 11, 0.32);
 }
@@ -590,14 +565,6 @@ body.light .hl-term {
   background: var(--primary);
   color: var(--on-primary);
   border-color: transparent;
-}
-
-body.sepia .mini-pill.primary,
-body.sepia .upload-btn,
-body.sepia .primary-btn,
-body.sepia .send-btn,
-body.sepia .play-circle-btn.play-on {
-  color: #fff;
 }
 
 /* Topic Cards Row */
@@ -1549,7 +1516,7 @@ body.light .ctrl-btn {
 }
 
 /* ===========================================================
-   Refined Bright Mode (Light) & Palm-Leaf (Sepia) Aesthetics
+   Refined Bright Mode (Light) Aesthetics
    =========================================================== */
 body.light {
   background: radial-gradient(circle at 8% 0%, #fff4dc 0%, #f3f7f4 48%, #edf5f0 100%);
@@ -1570,8 +1537,7 @@ body.light .panel-header {
   background: linear-gradient(180deg, #f7fbf8 0%, #eff6f2 100%);
 }
 
-body.light .badge-count,
-body.sepia .badge-count {
+body.light .badge-count {
   background: var(--gold);
   color: #ffffff;
 }
@@ -1697,23 +1663,3 @@ body.light .setup-guide {
   background: #fff9ed;
   border-color: rgba(217, 119, 6, 0.32);
 }
-
-body.sepia .book-card.selected {
-  background: linear-gradient(135deg, #ead7b7 0%, #f4e6cc 100%);
-  border-color: var(--primary);
-}
-
-body.sepia .daily-card {
-  background: linear-gradient(135deg, #faeed2 0%, #f2e4c7 100%);
-  border-color: rgba(154, 84, 14, 0.35);
-}
-
-body.sepia .chunk-card.highlighted {
-  background: linear-gradient(135deg, #fdf3d8 0%, #f3e6ca 100%);
-  border-color: #9a540e;
-  border-left: 4px solid #9a540e;
-}
-
-body.sepia .nav-btn.nav-ask { color: #6b3b6e; }
-body.sepia .nav-btn.nav-lib { color: #8c3f11; }
-body.sepia .nav-btn.nav-read { color: #2b5b6c; }
