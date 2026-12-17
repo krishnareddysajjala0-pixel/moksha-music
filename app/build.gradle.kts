@@ -21,8 +21,8 @@ android {
         applicationId = "com.moksha.music"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.2.0"
+        versionCode = 7
+        versionName = "1.3.0"
 
         // Replace with your Cloudflare R2 public bucket URL or custom domain
         buildConfigField(
@@ -68,10 +68,6 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
-    }
-
-    androidResources {
-        noCompress += "gz"
     }
 }
 

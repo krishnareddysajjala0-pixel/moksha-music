@@ -313,12 +313,6 @@
       .hero-card { padding: 12px; }
       .hero-cover { width: 58px; height: 58px; }
     }
-    .pill-btn.top-granthalu {
-      background: linear-gradient(135deg, #8b261d 0%, #d97706 100%);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      font-weight: 700;
-    }
     .pill-btn.top-record {
       background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
       color: #fff;
@@ -334,26 +328,6 @@
       70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
       100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
     }
-    .wisdom-home-card {
-      margin: 4px 0 16px;
-      padding: 13px 15px;
-      border-radius: 16px;
-      background: radial-gradient(circle at 8% 20%, rgba(245, 183, 76, 0.16), transparent 60%),
-                  linear-gradient(135deg, rgba(29, 185, 84, 0.1), var(--surface));
-      border: 1px solid rgba(245, 183, 76, 0.35);
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .wisdom-home-card.visible { display: flex; }
-    .wisdom-home-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .wisdom-home-badge { font-size: 0.74rem; font-weight: 800; color: #f5b74c; }
-    .wisdom-home-src { font-size: 0.74rem; color: var(--muted); }
-    .wisdom-home-text {
-      font-size: 0.9rem; line-height: 1.55; color: var(--text);
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-    }
-    .wisdom-home-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     /* Recorder Modal Styles */
     .rec-status-row {
       display: flex; align-items: center; justify-content: space-between;
@@ -389,26 +363,6 @@
     .rec-preview-box audio { width: 100%; height: 38px; }
     .rec-save-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .rec-save-row .pill-btn { flex: 1; min-width: 115px; }
-    .granthalu-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 90;
-      background: #121212;
-      display: flex;
-      flex-direction: column;
-    }
-    .granthalu-overlay.hidden {
-      display: none !important;
-    }
-    .granthalu-topbar {
-      display: none;
-    }
-    .granthalu-frame {
-      flex: 1;
-      width: 100%;
-      border: none;
-      background: #121212;
-    }
   </style>
 </head>
 <body>
@@ -418,7 +372,6 @@
       <h1>Moksha Music</h1>
     </div>
     <div class="header-actions">
-      <button class="pill-btn top-granthalu" id="granthalu-btn" title="99 తెలుగు గ్రంథాలు & AI">📖 గ్రంథాలు AI</button>
       <button class="pill-btn top-record" id="record-btn" title="Record Sound & Save as MP3">🎙 Record</button>
       <input id="search" class="search-box" type="search" placeholder="Search songs..." style="display:none;" />
       <button class="pill-btn top-sleep" id="sleep-btn" title="Sleep Timer">🌙 Sleep</button>
@@ -439,19 +392,6 @@
 
   <main>
     <div id="sleep-banner" class="sleep-banner" style="display:none;"></div>
-
-    <div id="wisdom-home-card" class="wisdom-home-card">
-      <div class="wisdom-home-top">
-        <span class="wisdom-home-badge">✨ నేటి జ్ఞాన వాక్యం</span>
-        <span id="wisdom-home-src" class="wisdom-home-src"></span>
-      </div>
-      <div id="wisdom-home-text" class="wisdom-home-text"></div>
-      <div class="wisdom-home-actions">
-        <button class="pill-btn primary" id="wisdom-read-btn">📖 చదవండి</button>
-        <button class="pill-btn" id="wisdom-listen-btn">▶ వినండి</button>
-        <button class="pill-btn" id="wisdom-continue-btn" style="display:none;">↻ చివరిగా చదివిన చోటు</button>
-      </div>
-    </div>
 
     <div class="section-header" id="albums-header"><h2>Albums & Playlists</h2></div>
     <div id="album-row" class="album-row"></div>
@@ -782,10 +722,6 @@
         <button type="button" class="pill-btn" id="rec-close-btn">Close</button>
       </div>
     </div>
-  </div>
-
-  <div id="granthalu-overlay" class="granthalu-overlay hidden" role="region" aria-label="తెలుగు గ్రంథాలయ AI">
-    <iframe id="granthalu-frame" class="granthalu-frame" allow="microphone" title="త్రైత గ్రంథాలయ AI"></iframe>
   </div>
 
   <audio id="audio" crossorigin="anonymous"></audio>
@@ -1636,98 +1572,6 @@
     document.getElementById("local-folder-input").onchange = (e) => addFilesAsLocalAlbums(e.target.files, true);
     document.getElementById("local-file-input").onchange = (e) => addFilesAsLocalAlbums(e.target.files, false);
 
-    // Moksha Music <-> Granthalu AI Overlay Integration (single unified header via ?embedded=1)
-    const granthaluOverlay = document.getElementById("granthalu-overlay");
-    const granthaluFrame = document.getElementById("granthalu-frame");
-
-    function resolveGranthaluUrl(extraParams = {}) {
-      const qs = new URLSearchParams({ embedded: "1", ...extraParams });
-      if (window.location.protocol.startsWith("http")) {
-        return `/granthalu/?${qs.toString()}`;
-      }
-      qs.set("apiBase", "http://127.0.0.1:8000");
-      return `http://127.0.0.1:8000/granthalu/?${qs.toString()}`;
-    }
-
-    function openGranthalu(extraParams = {}) {
-      if (!audio.paused) audio.pause();
-      const targetUrl = resolveGranthaluUrl(extraParams);
-      const hasDeepLink = Boolean(extraParams.openBook);
-      if (hasDeepLink || granthaluFrame.getAttribute("data-loaded-url") !== targetUrl) {
-        granthaluFrame.src = targetUrl;
-        granthaluFrame.setAttribute("data-loaded-url", targetUrl);
-      }
-      granthaluOverlay.classList.remove("hidden");
-    }
-
-    document.getElementById("granthalu-btn").onclick = () => openGranthalu();
-
-    window.addEventListener("message", (ev) => {
-      if (ev.data && ev.data.type === "moksha-close-granthalu") {
-        granthaluOverlay.classList.add("hidden");
-        renderHomeWisdomCard();
-      }
-    });
-
-    // Moksha Home: Daily Wisdom & Continue Reading Card
-    async function renderHomeWisdomCard() {
-      const card = document.getElementById("wisdom-home-card");
-      const srcEl = document.getElementById("wisdom-home-src");
-      const txtEl = document.getElementById("wisdom-home-text");
-      const contBtn = document.getElementById("wisdom-continue-btn");
-      if (!card) return;
-
-      let wisdom = null;
-      try {
-        const cached = JSON.parse(localStorage.getItem("thraitha_daily_wisdom_v1") || "null");
-        const today = new Date().toISOString().slice(0, 10);
-        if (cached && cached.date === today && cached.quote) wisdom = cached;
-      } catch {}
-
-      if (!wisdom && window.location.protocol.startsWith("http")) {
-        try {
-          const r = await fetch("/api/daily-wisdom");
-          if (r.ok) {
-            const d = await r.json();
-            if (d && d.quote) {
-              wisdom = d;
-              localStorage.setItem("thraitha_daily_wisdom_v1", JSON.stringify(d));
-            }
-          }
-        } catch {}
-      }
-
-      let lastRead = null;
-      try {
-        lastRead = JSON.parse(localStorage.getItem("thraitha_last_read_v1") || "null");
-      } catch {}
-
-      if (wisdom) {
-        const pfx = wisdom.book_number != null ? `${wisdom.book_number}) ` : "";
-        srcEl.textContent = `${pfx}${wisdom.book_title}`;
-        txtEl.textContent = wisdom.quote;
-        document.getElementById("wisdom-read-btn").onclick = () =>
-          openGranthalu({ openBook: String(wisdom.book_id), chunk: String(wisdom.chunk_index || 0) });
-        document.getElementById("wisdom-listen-btn").onclick = () =>
-          openGranthalu({ openBook: String(wisdom.book_id), chunk: String(wisdom.chunk_index || 0), play: "1" });
-      } else {
-        srcEl.textContent = "99 తెలుగు గ్రంథాలు";
-        txtEl.textContent = "త్రైత సిద్ధాంత గ్రంథాలను చదవండి, వినండి లేదా AI ను ప్రశ్నించండి.";
-        document.getElementById("wisdom-read-btn").onclick = () => openGranthalu();
-        document.getElementById("wisdom-listen-btn").style.display = "none";
-      }
-
-      if (lastRead && lastRead.bookId) {
-        contBtn.style.display = "inline-block";
-        contBtn.textContent = `↻ ${lastRead.bookTitle} (భాగం ${(lastRead.chunkIndex || 0) + 1})`;
-        contBtn.onclick = () =>
-          openGranthalu({ openBook: String(lastRead.bookId), chunk: String(lastRead.chunkIndex || 0) });
-      } else {
-        contBtn.style.display = "none";
-      }
-      card.classList.add("visible");
-    }
-
     // Sound Recorder with in-browser MP3 encoding (lamejs)
     const rec = {
       source: "mic",
@@ -2185,7 +2029,6 @@
 
     Promise.all([restoreLocalAlbumsFromDb(), refreshOfflineCacheIndex()]).then(() => {
       loadCatalog();
-      renderHomeWisdomCard();
     });
   </script>
 </body>

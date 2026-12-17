@@ -1,1 +1,0 @@
-"""Thraitha AI Backend package."""

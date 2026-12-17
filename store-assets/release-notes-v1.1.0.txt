@@ -1,0 +1,15 @@
+<en-US>
+New in v1.1.0:
+• Added "📖 AI" Telugu Spiritual Library inside Moksha Music with 99 offline books ready to read anytime.
+• Ask spiritual questions in Telugu or Tanglish by text or voice and view exact book references.
+• Listen to books & AI replies aloud in natural Telugu voices (music auto-pauses cleanly).
+• Simple API Key & voice setup inside Settings, plus updated privacy disclosures.
+</en-US>
+
+<te-IN>
+v1.1.0 కొత్త ఫీచర్లు:
+• Moksha Music లోనే కొత్తగా "📖 AI" (త్రైత గ్రంథాలయ AI) జతచేయబడింది — 99 తెలుగు ఆధ్యాత్మిక గ్రంథాలు ఆఫ్‌లైన్‌లో చదువుకోవచ్చు.
+• తెలుగులో లేదా Tanglish లో టెక్స్ట్/వాయిస్ ద్వారా ప్రశ్నలు అడిగి ఖచ్చితమైన పుస్తక రిఫరెన్సులు పొందండి.
+• పుస్తకాలు & AI సమాధానాలను తెలుగు వాయిస్‌లో వినండి (మ్యూజిక్ ఆటోమేటిక్‌గా పాజ్ అవుతుంది).
+• సరళమైన API Key & వాయిస్ సెట్టింగ్‌లు.
+</te-IN>

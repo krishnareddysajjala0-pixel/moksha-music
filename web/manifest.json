@@ -1,7 +1,7 @@
 {
-  "name": "Moksha Music & త్రైత గ్రంథాలయ AI",
-  "short_name": "Moksha AI",
-  "description": "ఆధ్యాత్మిక సంగీతం మరియు 99 తెలుగు గ్రంథాల AI ప్రశ్నలు, పఠనం & వాయిస్ యాప్",
+  "name": "Moksha Music",
+  "short_name": "Moksha Music",
+  "description": "Devotional & local music player with equalizer, sleep timer, offline cache, and MP3 recorder",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

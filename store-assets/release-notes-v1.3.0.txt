@@ -1,0 +1,14 @@
+<en-US>
+v1.3.0 (versionCode 7)
+• Separated Moksha Music into a lighter, faster standalone music app
+• Built-in Sound Recorder (save & share recordings)
+• Thraitha Granthalayam AI now available as its own standalone app
+• R2 streaming, offline downloads, playlists, EQ, sleep timer & local audio scan
+</en-US>
+
+<te-IN>
+కొత్త వెర్షన్ 1.3.0
+• Moksha Music ఇప్పుడు వేగవంతమైన, చిన్న సైజు ప్రత్యేక సంగీత యాప్
+• సౌండ్ రికార్డర్ (సేవ్ & షేర్), EQ, స్లీప్ టైమర్ & ఆఫ్‌లైన్ పాటలు
+• త్రైత గ్రంథాలయ AI ఇప్పుడు ప్రత్యేక యాప్‌గా విడదీయబడింది
+</te-IN>
